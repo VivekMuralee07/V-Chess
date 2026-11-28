@@ -13,3 +13,6 @@ app/src/main/assets/nnue/
 *.jks
 *.keystore
 *.apk
+
+# Release signing material — never commit
+signing/
