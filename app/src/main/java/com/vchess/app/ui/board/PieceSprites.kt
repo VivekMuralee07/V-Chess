@@ -14,16 +14,51 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 
 /**
  * Renders the Cburnett piece outlines with gradient "lacquered" fills, a specular rim
- * and a soft contact shadow, cached as bitmaps per (piece, size, theme).
+ * and a soft contact shadow.
+ *
+ * Sprites are rendered ONCE per (piece theme, shadow) at a fixed resolution on a
+ * background thread and scaled at draw time. Rendering per display size on the UI
+ * thread used to freeze the app on every screen change on slower phones.
  */
 object PieceSprites {
-    private val paths = HashMap<String, List<Pair<PieceLayer, Path>>>()
-    private val cache = HashMap<String, ImageBitmap>()
+    /** Render resolution in px; displays scale this up or down. */
+    const val RES = 192
+    val CODES = listOf("wK", "wQ", "wR", "wB", "wN", "wP", "bK", "bQ", "bR", "bB", "bN", "bP")
+
+    private val paths = ConcurrentHashMap<String, List<Pair<PieceLayer, Path>>>()
+    private val cache = ConcurrentHashMap<String, ImageBitmap>()
+    private val requested = ConcurrentHashMap.newKeySet<String>()
+    private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "vchess-sprites").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 } }
+
+    /** Bumped (snapshot state) whenever a sprite set finishes, so composables reading it redraw. */
+    var version by mutableIntStateOf(0)
+        private set
+
+    /** Returns the sprite if ready; otherwise schedules its theme's set in the background and returns null. */
+    fun get(code: String, theme: PieceTheme, shadow: Boolean = true): ImageBitmap? {
+        cache["$code@${theme.id}@$shadow"]?.let { return it }
+        prepare(theme, shadow)
+        return null
+    }
+
+    /** Renders all 12 pieces of [theme] in the background (no-op if already done or queued). */
+    fun prepare(theme: PieceTheme, shadow: Boolean = true) {
+        if (!requested.add("${theme.id}@$shadow")) return
+        worker.execute {
+            CODES.forEach { code -> cache["$code@${theme.id}@$shadow"] = render(code, RES, theme, shadow) }
+            version++
+        }
+    }
 
     private fun layers(code: String) = paths.getOrPut(code) {
         PieceShapes.shapes[code]!!.map { layer ->
@@ -33,10 +68,9 @@ object PieceSprites {
         }
     }
 
-    fun sprite(code: String, sizePx: Int, theme: PieceTheme, shadow: Boolean = true): ImageBitmap {
-        val key = "$code@$sizePx@${theme.id}@$shadow"
-        return cache.getOrPut(key) {
-            if (cache.size > 120) cache.clear()
+    /** Synchronous render (used by the background worker and by tests). */
+    fun render(code: String, sizePx: Int, theme: PieceTheme, shadow: Boolean = true): ImageBitmap {
+        run {
             val bmp = ImageBitmap(sizePx, sizePx)
             CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bmp), Size(sizePx.toFloat(), sizePx.toFloat())) {
                 val s = sizePx / 45f
@@ -77,7 +111,7 @@ object PieceSprites {
                     }
                 }
             }
-            bmp
+            return bmp
         }
     }
 }

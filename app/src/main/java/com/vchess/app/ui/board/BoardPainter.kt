@@ -13,28 +13,53 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import kotlin.math.sin
 import kotlin.random.Random
 
 /**
  * Procedurally renders a board texture (wood grain, marble veins or flat) into an
- * ImageBitmap once per size/theme, so the board costs one bitmap draw per frame.
+ * ImageBitmap ONCE per theme, at a fixed resolution, on a background thread. Boards
+ * scale it to their size, so a frame costs one bitmap draw and screen changes cost nothing.
  */
 object BoardPainter {
-    private val cache = HashMap<String, ImageBitmap>()
+    /** Texture resolution in px (96 px per square). */
+    const val RES = 768
+    private val cache = ConcurrentHashMap<String, ImageBitmap>()
+    private val requested = ConcurrentHashMap.newKeySet<String>()
+    private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "vchess-board").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 } }
 
+    /** Bumped (snapshot state) whenever a texture finishes rendering. */
+    var version by mutableIntStateOf(0)
+        private set
+
+    /** Returns the theme's texture if ready, else schedules it and returns null (draw flat squares meanwhile). */
+    fun get(theme: BoardTheme): ImageBitmap? {
+        cache[theme.id]?.let { return it }
+        prepare(theme)
+        return null
+    }
+
+    fun prepare(theme: BoardTheme) {
+        if (!requested.add(theme.id)) return
+        worker.execute { cache[theme.id] = texture(theme, RES); version++ }
+    }
+
+    /** Synchronous render (used by the background worker and by tests). */
     fun texture(theme: BoardTheme, sizePx: Int): ImageBitmap {
-        val key = "${theme.id}@$sizePx"
-        return cache.getOrPut(key) {
-            if (cache.size > 6) cache.clear()
+        run {
             val bmp = ImageBitmap(sizePx, sizePx)
             val scope = CanvasDrawScope()
             scope.draw(Density(1f), LayoutDirection.Ltr, Canvas(bmp), Size(sizePx.toFloat(), sizePx.toFloat())) {
                 drawSquares(theme)
             }
-            bmp
+            return bmp
         }
     }
 

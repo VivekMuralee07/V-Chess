@@ -32,6 +32,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -52,6 +54,8 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vchess.app.chess.code
@@ -117,6 +121,8 @@ fun ChessBoard(
     shakeKey: Int = 0,
     animMs: Int = 240,
     framed: Boolean = true,
+    /** false for decorative boards: no touch handling at all, so swipes scroll the page. */
+    interactive: Boolean = true,
     onSquareTap: (Int) -> Unit = {},
     onDragStart: (Int) -> Unit = {},
     onDrop: (Int, Int) -> Unit = { _, _ -> },
@@ -145,7 +151,7 @@ fun ChessBoard(
             val frameDp = with(density) { frame.toDp() }
             Box(Modifier.padding(frameDp).size(boardDp)) {
                 BoardSurface(pieces, boardPx, sq, flipped, boardTheme, pieceTheme, selected, legalTargets, lastMove, checkSquare,
-                    arrows, marks, showCoords, draggable, burst, animMs, onSquareTap, onDragStart, onDrop)
+                    arrows, marks, showCoords, if (interactive) draggable else null, burst, animMs, interactive, onSquareTap, onDragStart, onDrop)
             }
         }
     }
@@ -171,10 +177,12 @@ private fun BoardSurface(
     pieces: Array<Piece?>, boardPx: Float, sq: Float, flipped: Boolean, boardTheme: BoardTheme, pieceTheme: PieceTheme,
     selected: Int?, legalTargets: List<Int>, lastMove: Pair<Int, Int>?, checkSquare: Int?, arrows: List<BoardArrow>,
     marks: List<SquareMark>, showCoords: Boolean, draggable: PieceColor?, burst: BurstEvent?, animMs: Int,
-    onSquareTap: (Int) -> Unit, onDragStart: (Int) -> Unit, onDrop: (Int, Int) -> Unit,
+    interactive: Boolean, onSquareTap: (Int) -> Unit, onDragStart: (Int) -> Unit, onDrop: (Int, Int) -> Unit,
 ) {
-    val texture = remember(boardTheme.id, boardPx.roundToInt()) { BoardPainter.texture(boardTheme, boardPx.roundToInt().coerceAtLeast(8)) }
-    val pieceSize = sq.roundToInt().coerceAtLeast(4)
+    // Shared, pre-rendered assets (rendered once per theme off the UI thread; null until ready).
+    BoardPainter.version; PieceSprites.version
+    val texture = BoardPainter.get(boardTheme)
+    val boardSizeInt = IntSize(boardPx.roundToInt().coerceAtLeast(1), boardPx.roundToInt().coerceAtLeast(1))
     fun topLeft(index: Int): Offset {
         val f = index % 8; val r = index / 8
         return if (!flipped) Offset(f * sq, (7 - r) * sq) else Offset((7 - f) * sq, r * sq)
@@ -203,38 +211,50 @@ private fun BoardSurface(
     val dStart by rememberUpdatedState(onDragStart)
     val drop by rememberUpdatedState(onDrop)
 
-    val pulse = rememberInfiniteTransition(label = "pulse")
-    val pulseA by pulse.animateFloat(0.55f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse), label = "pa")
-    val textMeasurer = rememberTextMeasurer()
+    // Only animate while something actually pulses; an idle board must not redraw every frame.
+    val needsPulse = selected != null || checkSquare != null || legalTargets.isNotEmpty()
+    val pulseState: State<Float> = if (needsPulse) {
+        val pulse = rememberInfiniteTransition(label = "pulse")
+        pulse.animateFloat(0.55f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse), label = "pa")
+    } else remember { mutableFloatStateOf(1f) }
+    // 16 coordinate labels are redrawn every frame (pulse animation): keep them all cached.
+    val textMeasurer = rememberTextMeasurer(cacheSize = 32)
 
+    // Touch handling is attached only when it can do something. A drag detector on a board where
+    // nothing can be dragged still claims the gesture and blocks the parent from scrolling.
+    val tapModifier = if (!interactive) Modifier else Modifier.pointerInput(flipped, sq) {
+        detectTapGestures(onTap = { p -> squareAt(p)?.let { tap(it) } })
+    }
+    val dragModifier = if (draggable == null) Modifier else Modifier.pointerInput(flipped, sq) {
+        detectDragGestures(
+            onDragStart = { p ->
+                val s = squareAt(p)
+                val piece = s?.let { currentPieces[it] }
+                if (s != null && piece != null && piece.color == currentDraggable) {
+                    dragFrom = s; dragPos = p; dStart(s)
+                }
+            },
+            onDrag = { change, delta -> if (dragFrom != null) { change.consume(); dragPos += delta } },
+            onDragEnd = {
+                val from = dragFrom
+                dragFrom = null
+                val to = squareAt(dragPos)
+                if (from != null && to != null && to != from) drop(from, to)
+            },
+            onDragCancel = { dragFrom = null },
+        )
+    }
     Box(
-        Modifier.fillMaxSize()
-            .pointerInput(flipped, sq) {
-                detectTapGestures(onTap = { p -> squareAt(p)?.let { tap(it) } })
-            }
-            .pointerInput(flipped, sq) {
-                detectDragGestures(
-                    onDragStart = { p ->
-                        val s = squareAt(p)
-                        val piece = s?.let { currentPieces[it] }
-                        if (s != null && piece != null && piece.color == currentDraggable) {
-                            dragFrom = s; dragPos = p; dStart(s)
-                        }
-                    },
-                    onDrag = { change, delta -> if (dragFrom != null) { change.consume(); dragPos += delta } },
-                    onDragEnd = {
-                        val from = dragFrom
-                        dragFrom = null
-                        val to = squareAt(dragPos)
-                        if (from != null && to != null && to != from) drop(from, to)
-                    },
-                    onDragCancel = { dragFrom = null },
-                )
-            }
+        Modifier.fillMaxSize().then(tapModifier).then(dragModifier)
     ) {
         // Board texture + square highlights
         Canvas(Modifier.fillMaxSize()) {
-            drawImage(texture)
+            val pulseA = pulseState.value
+            if (texture != null) drawImage(texture, dstSize = boardSizeInt, filterQuality = FilterQuality.Medium)
+            else for (i in 0 until 64) {
+                val light = (i % 8 + i / 8) % 2 == 1
+                drawRect(if (light) boardTheme.light else boardTheme.dark, topLeft(i), Size(sq, sq))
+            }
             lastMove?.let { (a, b) ->
                 listOf(a, b).forEach { drawRect(Color(0x66F6E05E), topLeft(it), Size(sq, sq)) }
             }
@@ -272,7 +292,8 @@ private fun BoardSurface(
                 val a = remember { Animatable(1f) }
                 LaunchedEffect(Unit) { a.animateTo(0f, tween(animMs + 160)) }
                 val tl = topLeft(g.square)
-                Image(PieceSprites.sprite(g.code, pieceSize, pieceTheme), null,
+                val bmp = PieceSprites.get(g.code, pieceTheme)
+                if (bmp != null) Image(bmp, null, filterQuality = FilterQuality.Medium, modifier =
                     Modifier.offset { IntOffset(tl.x.roundToInt(), tl.y.roundToInt()) }.size(with(LocalDensity.current) { sq.toDp() })
                         .graphicsLayer { alpha = a.value; scaleX = 0.6f + 0.4f * a.value; scaleY = 0.6f + 0.4f * a.value; rotationZ = (1 - a.value) * 25f })
             }
@@ -301,7 +322,8 @@ private fun BoardSurface(
                     if (dragging) pos.snapTo(dragPos - Offset(sq / 2, sq * 0.75f))
                 }
                 val scale = (if (dragging) 1.28f else lift.value) * appear.value
-                Image(PieceSprites.sprite(e.code, pieceSize, pieceTheme), null,
+                val bmp = PieceSprites.get(e.code, pieceTheme)
+                if (bmp != null) Image(bmp, null, filterQuality = FilterQuality.Medium, modifier =
                     Modifier.offset { IntOffset(pos.value.x.roundToInt(), pos.value.y.roundToInt()) }
                         .size(with(LocalDensity.current) { sq.toDp() })
                         .graphicsLayer {

@@ -31,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -40,6 +42,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
@@ -52,41 +55,72 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Slowly drifting aurora blobs + floating translucent chess pieces. */
+/**
+ * Slowly drifting aurora blobs + floating translucent chess pieces.
+ *
+ * Performance: the blobs and vignette are full-screen gradients. They are recorded once into
+ * offscreen (cached) GPU layers and animated only by moving those layers, so a frame costs a
+ * few texture blits instead of re-filling full-screen gradients. Repainting them every frame
+ * starved the UI thread on mid-range phones and made taps on the home screen get lost.
+ */
 @Composable
 fun AnimatedBackground(modifier: Modifier = Modifier, pieces: Boolean = true, content: @Composable BoxScope.() -> Unit) {
     val t = rememberInfiniteTransition(label = "bg")
     val phase by t.animateFloat(0f, 6.2832f, infiniteRepeatable(tween(28_000, easing = LinearEasing)), label = "phase")
+    Box(modifier.fillMaxSize().background(VColors.Ink)) {
+        AuroraBlob(Color(0x803D2A7A), 0.20f, 0.18f, 0.75f) { 0.55f + 0.45f * (0.5f + 0.5f * sin(phase)) }
+        AuroraBlob(Color(0x60B07A1E), 0.85f, 0.45f, 0.70f) { 0.55f + 0.45f * (0.5f + 0.5f * sin(phase + 2.1f)) }
+        AuroraBlob(Color(0x501EA88E), 0.30f, 0.85f, 0.80f) { 0.55f + 0.45f * (0.5f + 0.5f * sin(phase + 4.2f)) }
+        if (pieces) FloatingPieces()
+        // Static vignette, cached once.
+        Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+            drawRect(Brush.radialGradient(listOf(Color.Transparent, Color(0xAA000000)), Offset(size.width / 2, size.height / 2), maxOf(size.width, size.height) * 0.8f))
+        }
+        content()
+    }
+}
+
+/**
+ * One gradient blob, recorded once into a cached offscreen layer that stays in place (its clip
+ * edges coincide with the screen edges, so they never show). It "breathes" via layer alpha only.
+ */
+@Composable
+private fun AuroraBlob(color: Color, cx: Float, cy: Float, radius: Float, alpha: () -> Float) {
+    Canvas(Modifier.fillMaxSize().graphicsLayer {
+        this.alpha = alpha()
+        compositingStrategy = CompositingStrategy.Offscreen
+    }) {
+        val c = Offset(size.width * cx, size.height * cy); val r = size.width * radius
+        drawCircle(Brush.radialGradient(listOf(color, Color.Transparent), c, r), r, c)
+    }
+}
+
+/** Ten small, faint piece sprites drifting upwards (cheap: small images, no full-screen fills). */
+@Composable
+private fun FloatingPieces() {
+    val t = rememberInfiniteTransition(label = "float")
+    val phase by t.animateFloat(0f, 6.2832f, infiniteRepeatable(tween(28_000, easing = LinearEasing)), label = "fp")
     val rise by t.animateFloat(0f, 1f, infiniteRepeatable(tween(40_000, easing = LinearEasing)), label = "rise")
     val floaters = remember {
         val r = Random(42)
         val codes = listOf("wK", "bQ", "wN", "bR", "wB", "bP", "wQ", "bN", "wR", "bK")
         List(10) { i -> Floater(codes[i], r.nextFloat(), r.nextFloat(), 0.5f + r.nextFloat() * 0.8f, r.nextFloat() * 360f, 0.04f + r.nextFloat() * 0.06f) }
     }
-    val sprites = remember { mutableMapOf<String, androidx.compose.ui.graphics.ImageBitmap>() }
-    Box(modifier.fillMaxSize().background(VColors.Ink)) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width; val h = size.height
-            fun blob(cx: Float, cy: Float, r: Float, c: Color) =
-                drawCircle(Brush.radialGradient(listOf(c, Color.Transparent), Offset(cx, cy), r), r, Offset(cx, cy))
-            blob(w * (0.2f + 0.15f * cos(phase)), h * (0.18f + 0.06f * sin(phase * 2)), w * 0.75f, Color(0x553D2A7A))
-            blob(w * (0.85f + 0.1f * sin(phase)), h * (0.45f + 0.08f * cos(phase)), w * 0.7f, Color(0x40B07A1E))
-            blob(w * (0.3f + 0.2f * sin(phase + 1)), h * (0.85f + 0.05f * cos(phase * 3)), w * 0.8f, Color(0x351EA88E))
-            if (pieces) {
-                val px = (w * 0.16f).toInt().coerceAtLeast(8)
-                floaters.forEach { f ->
-                    val y = ((f.y - rise * f.speed * 10f) % 1f + 1f) % 1f
-                    val x = f.x + 0.03f * sin(phase * 2 + f.rot)
-                    val sprite = sprites.getOrPut(f.code) { PieceSprites.sprite(f.code, px, PieceThemes.all[1], shadow = false) }
-                    rotate(f.rot + phase * 8f, Offset(x * w, y * h * 1.2f - h * 0.1f)) {
-                        drawImage(sprite, Offset(x * w - px / 2f, y * h * 1.2f - h * 0.1f - px / 2f), alpha = 0.07f * f.scale)
-                    }
-                }
+    val floaterTheme = PieceThemes.all[1]
+    PieceSprites.version
+    Canvas(Modifier.fillMaxSize()) {
+        val w = size.width; val h = size.height
+        val px = (w * 0.16f).toInt().coerceAtLeast(8)
+        floaters.forEach { f ->
+            val sprite = PieceSprites.get(f.code, floaterTheme, shadow = false) ?: return@forEach
+            val y = ((f.y - rise * f.speed * 10f) % 1f + 1f) % 1f
+            val x = f.x + 0.03f * sin(phase * 2 + f.rot)
+            val cx = x * w; val cy = y * h * 1.2f - h * 0.1f
+            rotate(f.rot + phase * 8f, Offset(cx, cy)) {
+                drawImage(sprite, dstOffset = androidx.compose.ui.unit.IntOffset((cx - px / 2f).toInt(), (cy - px / 2f).toInt()),
+                    dstSize = androidx.compose.ui.unit.IntSize(px, px), alpha = 0.07f * f.scale)
             }
-            // Vignette
-            drawRect(Brush.radialGradient(listOf(Color.Transparent, Color(0xAA000000)), Offset(w / 2, h / 2), maxOf(w, h) * 0.8f))
         }
-        content()
     }
 }
 
@@ -106,11 +140,13 @@ fun GlassCard(
     val s by animateFloatAsState(if (pressed) 0.96f else 1f, spring(0.5f, 600f), label = "press")
     Box(
         modifier
-            .scale(s)
+            // Tap detection sits OUTSIDE the press-scale: if the card shrank under the finger first,
+            // touches near the edge fell outside it and Android cancelled the tap.
+            .then(if (onClick != null) Modifier.clickable(interaction, null) { onClick() } else Modifier)
+            .graphicsLayer { scaleX = s; scaleY = s }
             .clip(shape)
             .background(Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x14FFFFFF))))
-            .border(1.dp, glow ?: Brush.linearGradient(listOf(Color(0x55FFFFFF), Color(0x11FFFFFF), Color(0x33E9B949))), shape)
-            .then(if (onClick != null) Modifier.clickable(interaction, null) { onClick() } else Modifier),
+            .border(1.dp, glow ?: Brush.linearGradient(listOf(Color(0x55FFFFFF), Color(0x11FFFFFF), Color(0x33E9B949))), shape),
         content = content,
     )
 }
@@ -125,26 +161,36 @@ fun GlowButton(text: String, modifier: Modifier = Modifier, brush: Brush = VColo
     val pressed by interaction.collectIsPressedAsState()
     val s by animateFloatAsState(if (pressed) 0.95f else 1f, spring(0.5f, 700f), label = "s")
     Box(
-        modifier.scale(s).clip(RoundedCornerShape(50)).background(if (enabled) brush else Brush.linearGradient(listOf(Color.Gray, Color.DarkGray)))
+        modifier
+            .clickable(interaction, null, enabled = enabled) { onClick() }   // outside the press-scale (see GlassCard)
+            .graphicsLayer { scaleX = s; scaleY = s }
+            .clip(RoundedCornerShape(50)).background(if (enabled) brush else Brush.linearGradient(listOf(Color.Gray, Color.DarkGray)))
             .drawBehind {
                 drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.35f), Color.Transparent),
                     start = Offset(size.width * x - size.width * 0.3f, 0f), end = Offset(size.width * x, size.height)))
             }
-            .clickable(interaction, null, enabled = enabled) { onClick() }
             .padding(horizontal = 22.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = textColor, style = androidx.compose.material3.MaterialTheme.typography.labelLarge) }
 }
 
-/** Text filled with a moving gold gradient. */
+/**
+ * Text filled with a moving gold gradient. The text is laid out once; the gradient is painted
+ * over it in the draw phase (SrcIn), so the animation never re-measures or recomposes text.
+ */
 @Composable
 fun ShimmerText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
     val t = rememberInfiniteTransition(label = "shimmer")
-    val x by t.animateFloat(0f, 1000f, infiniteRepeatable(tween(3500, easing = LinearEasing), RepeatMode.Restart), label = "x")
-    val brush = Brush.linearGradient(
-        listOf(VColors.GoldDeep, VColors.Gold, Color(0xFFFFF6D8), VColors.Gold, VColors.GoldDeep),
-        start = Offset(x - 500f, 0f), end = Offset(x, 120f), tileMode = TileMode.Mirror)
-    Text(text, style = style.copy(brush = brush), modifier = modifier)
+    val x = t.animateFloat(0f, 1000f, infiniteRepeatable(tween(3500, easing = LinearEasing), RepeatMode.Restart), label = "x")
+    Text(text, style = style.copy(color = VColors.Gold), modifier = modifier
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val p = x.value
+            drawRect(Brush.linearGradient(
+                listOf(VColors.GoldDeep, VColors.Gold, Color(0xFFFFF6D8), VColors.Gold, VColors.GoldDeep),
+                start = Offset(p - 500f, 0f), end = Offset(p, 120f), tileMode = TileMode.Mirror), blendMode = BlendMode.SrcIn)
+        })
 }
 
 /** Confetti rain; restarts whenever [key] changes. */
@@ -176,9 +222,11 @@ private data class Confetto(val x: Float, val y: Float, val speed: Float, val ro
 
 @Composable
 fun PieceIcon(code: String, size: Dp, modifier: Modifier = Modifier, themeId: String? = null) {
-    val px = with(LocalDensity.current) { size.roundToPx() }
     val theme = PieceThemes.of(themeId ?: Prefs.settings.value.pieceTheme)
-    Image(remember(code, px, theme.id) { PieceSprites.sprite(code, px, theme, shadow = false) }, null, modifier.size(size))
+    PieceSprites.version
+    val bmp = PieceSprites.get(code, theme, shadow = false)
+    if (bmp != null) Image(bmp, null, modifier.size(size), filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+    else Box(modifier.size(size))
 }
 
 /** Gentle bobbing for hero elements. */

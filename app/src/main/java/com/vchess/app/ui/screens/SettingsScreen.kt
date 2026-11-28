@@ -106,7 +106,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 
         SectionTitle("Board")
         ChessBoard(preview, Modifier.fillMaxWidth(0.6f).align(Alignment.CenterHorizontally), boardTheme = BoardThemes.of(s.boardTheme),
-            pieceTheme = PieceThemes.of(s.pieceTheme), showCoords = s.showCoords, lastMove = 6 to 21)
+            pieceTheme = PieceThemes.of(s.pieceTheme), showCoords = s.showCoords, lastMove = 6 to 21, interactive = false)
         Spacer(Modifier.height(10.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(BoardThemes.all) { t ->

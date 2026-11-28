@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,7 +78,8 @@ fun HomeScreen(nav: (String) -> Unit) {
     val settings by Prefs.settings.collectAsState()
     val stats by Prefs.stats.collectAsState()
     val update by AppUpdater.state.collectAsState()
-    var shown by remember { mutableStateOf(false) }
+    // Entrance animation only on first launch, not every time you come back to home.
+    var shown by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
 
     // Hero board auto-play
@@ -117,8 +119,10 @@ fun HomeScreen(nav: (String) -> Unit) {
                 Text("PLAY  •  LEARN  •  CONQUER", color = VColors.TextDim, letterSpacing = 4.sp, fontSize = 11.sp)
             }
             Spacer(Modifier.height(16.dp))
-            Box(Modifier.fillMaxWidth().padding(horizontal = 26.dp).graphicsLayer {
-                rotationX = 14f + sin(phase) * 3f; rotationY = sin(phase / 2) * 5f; cameraDistance = 18f * density
+            // Static 3D tilt + gentle 2D float: re-projecting a large shadowed layer in 3D every frame
+            // was expensive enough on mid-range phones to delay touch handling.
+            Box(Modifier.fillMaxWidth().padding(horizontal = 56.dp).graphicsLayer {
+                rotationX = 12f; cameraDistance = 18f * density
                 translationY = sin(phase) * 6f
             }) {
                 heroVersion
@@ -128,7 +132,7 @@ fun HomeScreen(nav: (String) -> Unit) {
                     boardTheme = BoardThemes.of(settings.boardTheme), pieceTheme = PieceThemes.of(settings.pieceTheme),
                     lastMove = last?.let { sqIndex(it.move.from) to sqIndex(it.move.to) },
                     checkSquare = if (last?.isCheck == true) hero.kingIndex(hero.sideToMove) else null,
-                    showCoords = false, animMs = 420,
+                    showCoords = false, animMs = 420, interactive = false,
                 )
             }
             Text("Morphy vs. Duke & Count — Paris Opera, 1858", color = VColors.TextDim, fontSize = 11.sp,

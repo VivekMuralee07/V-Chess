@@ -217,7 +217,7 @@ private fun LessonPage(lesson: Lesson, active: Boolean) {
             checkSquare = if (last?.isCheck == true) model.kingIndex(model.sideToMove) else null,
             marks = if (model.plies.isEmpty()) lesson.marks.map { SquareMark(sqFromName(it.first), it.second) } else emptyList(),
             arrows = if (model.plies.isEmpty()) lesson.arrows.map { BoardArrow(sqFromName(it.first), sqFromName(it.second), Color(0xCCE9B949)) } else emptyList(),
-            animMs = 450,
+            animMs = 450, interactive = false,
         )
         Spacer(Modifier.height(12.dp))
         GlassCard(Modifier.fillMaxWidth()) {
