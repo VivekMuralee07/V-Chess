@@ -9,6 +9,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import kotlin.random.Random
@@ -83,9 +84,13 @@ class StockfishEngine private constructor(private val context: Context) : ChessE
         Log.e("Stockfish", "Missing asset $path", e); null
     }
 
-    override suspend fun newGame() = mutex.withLock {
-        if (!start()) return@withLock
-        send("ucinewgame"); sync()
+    // All engine work (75 MB NNUE copy, blocking JNI pipe I/O) runs on Dispatchers.IO so the
+    // caller's thread — usually the UI thread via viewModelScope — is never blocked.
+    override suspend fun newGame() = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            if (!start()) return@withLock
+            send("ucinewgame"); sync()
+        }
     }
 
     private suspend fun search(fen: String, go: String, multiPv: Int): SearchResult {
@@ -134,7 +139,7 @@ class StockfishEngine private constructor(private val context: Context) : ChessE
         return multipv to EngineLine(povWhite(fen, cp, mate), pv, depth)
     }
 
-    override suspend fun bestMove(fen: String, level: Difficulty, clock: EngineClock?): SearchResult = mutex.withLock {
+    override suspend fun bestMove(fen: String, level: Difficulty, clock: EngineClock?): SearchResult = withContext(Dispatchers.IO) { mutex.withLock {
         if (!start()) return@withLock SearchResult(null, emptyList())
         if (level.limitElo > 0) {
             setOption("UCI_LimitStrength", "true"); setOption("UCI_Elo", level.limitElo.toString())
@@ -156,14 +161,14 @@ class StockfishEngine private constructor(private val context: Context) : ChessE
         }
         val res = search(fen, go, level.multiPv)
         humanize(fen, res, level)
-    }
+    } }
 
-    override suspend fun analyse(fen: String, depth: Int, multiPv: Int, movetimeMs: Long): SearchResult = mutex.withLock {
+    override suspend fun analyse(fen: String, depth: Int, multiPv: Int, movetimeMs: Long): SearchResult = withContext(Dispatchers.IO) { mutex.withLock {
         if (!start()) return@withLock SearchResult(null, emptyList())
         setOption("UCI_LimitStrength", "false"); setOption("Skill Level", "20")
         val go = if (movetimeMs > 0) "go depth $depth movetime $movetimeMs" else "go depth $depth"
         search(fen, go, multiPv)
-    }
+    } }
 
     companion object {
         @Volatile private var instance: StockfishEngine? = null

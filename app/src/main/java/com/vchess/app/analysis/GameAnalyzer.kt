@@ -5,7 +5,9 @@ import com.vchess.app.chess.Ply
 import com.vchess.app.engine.ChessEngine
 import com.vchess.app.engine.Eval
 import io.github.alluhemanth.chess.core.piece.PieceColor
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
 import kotlin.math.exp
 
@@ -43,7 +45,11 @@ data class GameReview(
  */
 class GameAnalyzer(private val engine: ChessEngine) {
 
-    suspend fun analyse(model: ChessModel, depth: Int = 14, onProgress: (Float) -> Unit = {}): GameReview {
+    /** Runs on Dispatchers.Default: replaying positions with chess-core is CPU-heavy. */
+    suspend fun analyse(model: ChessModel, depth: Int = 14, onProgress: (Float) -> Unit = {}): GameReview =
+        withContext(Dispatchers.Default) { analyseInternal(model, depth, onProgress) }
+
+    private suspend fun analyseInternal(model: ChessModel, depth: Int, onProgress: (Float) -> Unit): GameReview {
         val plies = model.plies
         val fens = listOf(model.startFen.takeIf { plies.isEmpty() } ?: plies.first().fenBefore) + plies.map { it.fenAfter }
         val results = fens.mapIndexed { i, fen ->
