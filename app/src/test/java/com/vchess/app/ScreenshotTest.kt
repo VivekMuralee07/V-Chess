@@ -1,0 +1,82 @@
+package com.vchess.app
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.vchess.app.analysis.AnalysisViewModel
+import com.vchess.app.chess.TimeControl
+import com.vchess.app.engine.Difficulty
+import com.vchess.app.game.GameViewModel
+import com.vchess.app.puzzles.PuzzleViewModel
+import com.vchess.app.ui.screens.AnalysisScreen
+import com.vchess.app.ui.screens.EngineSetupScreen
+import com.vchess.app.ui.screens.GameScreen
+import com.vchess.app.ui.screens.HomeScreen
+import com.vchess.app.ui.screens.OnlineScreen
+import com.vchess.app.ui.screens.PuzzleScreen
+import com.vchess.app.ui.screens.SettingsScreen
+import com.vchess.app.ui.screens.TutorialScreen
+import com.vchess.app.ui.screens.importPgn
+import com.vchess.app.data.SavedGames
+import com.vchess.app.ui.theme.VChessTheme
+import io.github.alluhemanth.chess.core.piece.PieceColor
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Renders key screens to PNG (run with -Dshots=true / SHOTS=1). */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi", application = VChessApp::class)
+class ScreenshotTest {
+    @get:Rule val rule = createComposeRule()
+    private val out = System.getenv("SHOTS_DIR") ?: "build/shots"
+    private val app get() = ApplicationProvider.getApplicationContext<VChessApp>()
+
+    private fun shot(name: String, advanceMs: Long = 1500, content: @androidx.compose.runtime.Composable () -> Unit) {
+        assumeTrue(System.getenv("SHOTS") != null)
+        rule.mainClock.autoAdvance = false
+        rule.setContent { VChessTheme { content() } }
+        rule.mainClock.advanceTimeBy(advanceMs)
+        rule.onRoot().captureRoboImage("$out/$name.png")
+    }
+
+    @Test fun home() = shot("01_home", 4000) { HomeScreen {} }
+    @Test fun engineSetup() = shot("02_engine_setup") { EngineSetupScreen(GameViewModel(app), {}, {}) }
+    @Test fun game() {
+        val vm = GameViewModel(app)
+        vm.startLocalGame(TimeControl(300, 3))
+        listOf("e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "f3g5", "d7d5", "e4d5").forEach { uci ->
+            val from = com.vchess.app.chess.sqFromName(uci.substring(0, 2)); val to = com.vchess.app.chess.sqFromName(uci.substring(2, 4))
+            vm.onSquareTap(from); vm.onSquareTap(to)
+        }
+        vm.onSquareTap(com.vchess.app.chess.sqFromName("c6"))
+        shot("03_game", 2500) { GameScreen(vm, {}, {}) }
+    }
+    @Test fun tutorial() = shot("04_tutorial") { TutorialScreen {} }
+    @Test fun puzzles() = shot("05_puzzles", 3000) { PuzzleScreen(PuzzleViewModel(app)) {} }
+    @Test fun online() = shot("06_online") { OnlineScreen({}, {}) }
+    @Test fun settings() = shot("07_settings") { SettingsScreen {} }
+    @Config(qualifiers = "w411dp-h2300dp-xxhdpi")
+    @Test fun analysis() {
+        val g = importPgn("1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0")!!
+        SavedGames.add(g)
+        val vm = AnalysisViewModel(app)
+        vm.load(g.id)
+        val start = System.currentTimeMillis()
+        while (vm.review == null && System.currentTimeMillis() - start < 240_000) {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(200)
+        }
+        vm.goTo(24)
+        vm.askCoach()
+        while (vm.coachLoading && System.currentTimeMillis() - start < 260_000) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(100) }
+        shot("08_analysis", 2500) {
+            AnalysisScreen(vm, g.id) {}
+        }
+    }
+}

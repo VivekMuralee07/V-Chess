@@ -1,0 +1,76 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [ main, "claude/**" ]
+    tags: [ "v*" ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ secrets.VCHESS_KEYSTORE_B64 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install NDK & CMake
+        run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1" "platforms;android-36" "build-tools;36.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Cache NNUE networks
+        uses: actions/cache@v4
+        with:
+          path: app/src/main/assets/nnue
+          key: nnue-sf17.1-1c0000000000-37f18f62d772
+
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest -PskipNative=true
+
+      - name: Version from tag
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "name=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=1.0.0-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Decode signing key
+        if: ${{ env.KEYSTORE_B64 != '' }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/vchess.jks"
+          echo "VCHESS_KEYSTORE=$RUNNER_TEMP/vchess.jks" >> "$GITHUB_ENV"
+
+      - name: Build release APK
+        env:
+          VCHESS_KEYSTORE_PASSWORD: ${{ secrets.VCHESS_KEYSTORE_PASSWORD }}
+          VCHESS_KEY_ALIAS: ${{ secrets.VCHESS_KEY_ALIAS }}
+          VCHESS_KEY_PASSWORD: ${{ secrets.VCHESS_KEY_PASSWORD }}
+        run: |
+          ./gradlew :app:assembleRelease -PversionName=${{ steps.ver.outputs.name }} -PversionCode=${{ github.run_number }}
+          cp app/build/outputs/apk/release/app-release.apk V-Chess-${{ steps.ver.outputs.name }}.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V-Chess-${{ steps.ver.outputs.name }}
+          path: V-Chess-*.apk
+
+      - name: Publish GitHub Release (picked up by the in-app updater)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: V-Chess-*.apk
+          generate_release_notes: true
