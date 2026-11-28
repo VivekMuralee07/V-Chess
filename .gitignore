@@ -12,3 +12,4 @@ captures/
 app/src/main/assets/nnue/
 *.jks
 *.keystore
+*.apk
