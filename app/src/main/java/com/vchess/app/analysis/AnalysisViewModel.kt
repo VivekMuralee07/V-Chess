@@ -18,6 +18,8 @@ import com.vchess.app.engine.StockfishBridge
 import io.github.alluhemanth.chess.core.piece.PieceColor
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class AnalysisViewModel(app: Application) : AndroidViewModel(app) {
     var game by mutableStateOf<SavedGame?>(null); private set
@@ -34,14 +36,14 @@ class AnalysisViewModel(app: Application) : AndroidViewModel(app) {
         if (game?.id == id) return
         val g = SavedGames.byId(id) ?: return
         game = g
-        val m = ChessModel(g.startFen)
-        g.moves.forEach { m.play(it) }
-        model = m
         flipped = g.playerIsWhite == false
-        current = m.plies.size - 1
-        review = null; coachText = null
+        review = null; coachText = null; progress = 0f
         job?.cancel()
         job = viewModelScope.launch {
+            // Replaying moves with chess-core is CPU-heavy: keep it off the UI thread.
+            val m = withContext(Dispatchers.Default) { ChessModel(g.startFen).also { cm -> g.moves.forEach { cm.play(it) } } }
+            model = m
+            current = m.plies.size - 1
             val engine = if (StockfishBridge.available) Engines.get(getApplication()) else FallbackEngine()
             review = runCatching { GameAnalyzer(engine).analyse(m, Prefs.settings.value.analysisDepth) { progress = it } }
                 .getOrElse { GameAnalyzer(FallbackEngine()).analyse(m, 2) { progress = it } }

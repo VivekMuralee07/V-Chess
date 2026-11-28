@@ -19,6 +19,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,15 +45,22 @@ fun HistoryScreen(onBack: () -> Unit, onOpen: (Long) -> Unit) {
     val games by SavedGames.games.collectAsState()
     var pgn by remember { mutableStateOf("") }
     var err by remember { mutableStateOf<String?>(null) }
+    var parsing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val fmt = remember { SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()) }
     ScreenScaffold("Review & Analyze", onBack) {
         SectionTitle("Analyze a PGN")
         OutlinedTextField(pgn, { pgn = it }, Modifier.fillMaxWidth().height(110.dp), placeholder = { Text("Paste PGN or moves: 1. e4 e5 2. Nf3 …") })
         err?.let { Text(it, color = VColors.Bad, fontSize = 12.sp) }
         Spacer(Modifier.height(8.dp))
-        GlowButton("Analyze PGN", Modifier.fillMaxWidth()) {
-            val g = importPgn(pgn)
-            if (g == null) err = "Couldn't read those moves." else { err = null; SavedGames.add(g); onOpen(g.id) }
+        GlowButton(if (parsing) "Reading moves…" else "Analyze PGN", Modifier.fillMaxWidth(), enabled = !parsing) {
+            parsing = true
+            scope.launch {
+                // SAN parsing replays the game with chess-core: do it off the UI thread.
+                val g = withContext(Dispatchers.Default) { importPgn(pgn) }
+                parsing = false
+                if (g == null) err = "Couldn't read those moves." else { err = null; SavedGames.add(g); onOpen(g.id) }
+            }
         }
         SectionTitle("Your games (${games.size})")
         if (games.isEmpty()) Text("Finished games appear here for review.", color = VColors.TextDim)

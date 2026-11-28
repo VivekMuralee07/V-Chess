@@ -41,9 +41,25 @@ class ScreenshotTest {
     private fun shot(name: String, advanceMs: Long = 1500, content: @androidx.compose.runtime.Composable () -> Unit) {
         assumeTrue(System.getenv("SHOTS") != null)
         rule.mainClock.autoAdvance = false
+        awaitGraphics()
         rule.setContent { VChessTheme { content() } }
         rule.mainClock.advanceTimeBy(advanceMs)
         rule.onRoot().captureRoboImage("$out/$name.png")
+    }
+
+    /** Board textures and sprites render in the background; wait so screenshots show them. */
+    private fun awaitGraphics() {
+        val s = com.vchess.app.data.Prefs.settings.value
+        val board = com.vchess.app.ui.board.BoardThemes.of(s.boardTheme)
+        val needed = listOf(com.vchess.app.ui.board.PieceThemes.of(s.pieceTheme) to true, com.vchess.app.ui.board.PieceThemes.of(s.pieceTheme) to false,
+            com.vchess.app.ui.board.PieceThemes.of("classic") to false, com.vchess.app.ui.board.PieceThemes.of("royal") to false)
+        val end = System.currentTimeMillis() + 60_000
+        while (System.currentTimeMillis() < end) {
+            val ready = com.vchess.app.ui.board.BoardPainter.get(board) != null &&
+                needed.all { (t, sh) -> com.vchess.app.ui.board.PieceSprites.CODES.all { com.vchess.app.ui.board.PieceSprites.get(it, t, sh) != null } }
+            if (ready) return
+            Thread.sleep(50)
+        }
     }
 
     @Test fun home() = shot("01_home", 4000) { HomeScreen {} }

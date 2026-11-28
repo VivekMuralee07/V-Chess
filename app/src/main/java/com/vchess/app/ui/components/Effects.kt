@@ -63,7 +63,8 @@ fun AnimatedBackground(modifier: Modifier = Modifier, pieces: Boolean = true, co
         val codes = listOf("wK", "bQ", "wN", "bR", "wB", "bP", "wQ", "bN", "wR", "bK")
         List(10) { i -> Floater(codes[i], r.nextFloat(), r.nextFloat(), 0.5f + r.nextFloat() * 0.8f, r.nextFloat() * 360f, 0.04f + r.nextFloat() * 0.06f) }
     }
-    val sprites = remember { mutableMapOf<String, androidx.compose.ui.graphics.ImageBitmap>() }
+    val floaterTheme = PieceThemes.all[1]
+    PieceSprites.version
     Box(modifier.fillMaxSize().background(VColors.Ink)) {
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width; val h = size.height
@@ -75,11 +76,13 @@ fun AnimatedBackground(modifier: Modifier = Modifier, pieces: Boolean = true, co
             if (pieces) {
                 val px = (w * 0.16f).toInt().coerceAtLeast(8)
                 floaters.forEach { f ->
+                    val sprite = PieceSprites.get(f.code, floaterTheme, shadow = false) ?: return@forEach
                     val y = ((f.y - rise * f.speed * 10f) % 1f + 1f) % 1f
                     val x = f.x + 0.03f * sin(phase * 2 + f.rot)
-                    val sprite = sprites.getOrPut(f.code) { PieceSprites.sprite(f.code, px, PieceThemes.all[1], shadow = false) }
-                    rotate(f.rot + phase * 8f, Offset(x * w, y * h * 1.2f - h * 0.1f)) {
-                        drawImage(sprite, Offset(x * w - px / 2f, y * h * 1.2f - h * 0.1f - px / 2f), alpha = 0.07f * f.scale)
+                    val cx = x * w; val cy = y * h * 1.2f - h * 0.1f
+                    rotate(f.rot + phase * 8f, Offset(cx, cy)) {
+                        drawImage(sprite, dstOffset = androidx.compose.ui.unit.IntOffset((cx - px / 2f).toInt(), (cy - px / 2f).toInt()),
+                            dstSize = androidx.compose.ui.unit.IntSize(px, px), alpha = 0.07f * f.scale)
                     }
                 }
             }
@@ -176,9 +179,11 @@ private data class Confetto(val x: Float, val y: Float, val speed: Float, val ro
 
 @Composable
 fun PieceIcon(code: String, size: Dp, modifier: Modifier = Modifier, themeId: String? = null) {
-    val px = with(LocalDensity.current) { size.roundToPx() }
     val theme = PieceThemes.of(themeId ?: Prefs.settings.value.pieceTheme)
-    Image(remember(code, px, theme.id) { PieceSprites.sprite(code, px, theme, shadow = false) }, null, modifier.size(size))
+    PieceSprites.version
+    val bmp = PieceSprites.get(code, theme, shadow = false)
+    if (bmp != null) Image(bmp, null, modifier.size(size), filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+    else Box(modifier.size(size))
 }
 
 /** Gentle bobbing for hero elements. */
