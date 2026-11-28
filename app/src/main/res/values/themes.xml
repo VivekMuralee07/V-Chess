@@ -1,0 +1,12 @@
+<resources>
+    <style name="Theme.VChess" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ink</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <style name="Theme.VChess.Splash">
+        <item name="android:windowBackground">@drawable/splash</item>
+    </style>
+    <color name="ink">#0B0A10</color>
+    <color name="gold">#E9B949</color>
+</resources>

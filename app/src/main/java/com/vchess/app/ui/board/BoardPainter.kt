@@ -1,0 +1,109 @@
+package com.vchess.app.ui.board
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.sin
+import kotlin.random.Random
+
+/**
+ * Procedurally renders a board texture (wood grain, marble veins or flat) into an
+ * ImageBitmap once per size/theme, so the board costs one bitmap draw per frame.
+ */
+object BoardPainter {
+    private val cache = HashMap<String, ImageBitmap>()
+
+    fun texture(theme: BoardTheme, sizePx: Int): ImageBitmap {
+        val key = "${theme.id}@$sizePx"
+        return cache.getOrPut(key) {
+            if (cache.size > 6) cache.clear()
+            val bmp = ImageBitmap(sizePx, sizePx)
+            val scope = CanvasDrawScope()
+            scope.draw(Density(1f), LayoutDirection.Ltr, Canvas(bmp), Size(sizePx.toFloat(), sizePx.toFloat())) {
+                drawSquares(theme)
+            }
+            bmp
+        }
+    }
+
+    private fun DrawScope.drawSquares(theme: BoardTheme) {
+        val sq = size.width / 8f
+        for (r in 0 until 8) for (f in 0 until 8) {
+            val light = (r + f) % 2 == 0  // r counts from the top (rank 8): a8 and h1 are light
+            val base = if (light) theme.light else theme.dark
+            val tl = Offset(f * sq, r * sq)
+            val rnd = Random(r * 31 + f * 7 + theme.id.hashCode())
+            clipRect(tl.x, tl.y, tl.x + sq, tl.y + sq) {
+                // Base with subtle tonal variation per square, like individual wood inlays.
+                val tone = rnd.nextFloat() * 0.08f - 0.04f
+                val b2 = lerp(base, if (tone > 0) Color.White else Color.Black, kotlin.math.abs(tone))
+                drawRect(Brush.linearGradient(listOf(b2, lerp(b2, Color.Black, 0.06f)), tl, tl + Offset(sq, sq)), tl, Size(sq, sq))
+                if (theme.grain > 0f) drawGrain(tl, sq, base, theme.grain, rnd, horizontal = (r + f) % 2 == 0)
+                if (theme.marble) drawMarble(tl, sq, rnd, light)
+                // Bevel: light top-left edge, dark bottom-right edge.
+                drawLine(Color.White.copy(alpha = 0.10f), tl, tl + Offset(sq, 0f), strokeWidth = sq * 0.02f)
+                drawLine(Color.White.copy(alpha = 0.07f), tl, tl + Offset(0f, sq), strokeWidth = sq * 0.02f)
+                drawLine(Color.Black.copy(alpha = 0.14f), tl + Offset(0f, sq), tl + Offset(sq, sq), strokeWidth = sq * 0.025f)
+                drawLine(Color.Black.copy(alpha = 0.10f), tl + Offset(sq, 0f), tl + Offset(sq, sq), strokeWidth = sq * 0.025f)
+            }
+        }
+        // Lacquer sheen across the whole board.
+        drawRect(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent, Color.White.copy(alpha = 0.05f), Color.Transparent),
+            Offset.Zero, Offset(size.width, size.height)))
+    }
+
+    private fun DrawScope.drawGrain(tl: Offset, sq: Float, base: Color, strength: Float, rnd: Random, horizontal: Boolean) {
+        val lines = 26
+        val phase = rnd.nextFloat() * 10f
+        val freq = 1.5f + rnd.nextFloat() * 2f
+        val amp = sq * (0.02f + rnd.nextFloat() * 0.05f)
+        for (i in 0 until lines) {
+            val t = (i + rnd.nextFloat() * 0.6f) / lines
+            val p = Path()
+            val steps = 14
+            for (s in 0..steps) {
+                val u = s / steps.toFloat()
+                val wobble = sin((u * freq + t * 3f + phase) * 3.1416f) * amp + sin((u * 7f + i) * 1.3f) * amp * 0.25f
+                val x = if (horizontal) tl.x + u * sq else tl.x + t * sq + wobble
+                val y = if (horizontal) tl.y + t * sq + wobble else tl.y + u * sq
+                if (s == 0) p.moveTo(x, y) else p.lineTo(x, y)
+            }
+            val dark = rnd.nextFloat() < 0.6f
+            val alpha = (0.05f + rnd.nextFloat() * 0.10f) * strength
+            drawPath(p, if (dark) lerp(base, Color(0xFF2A1405), 0.6f).copy(alpha = alpha) else Color.White.copy(alpha = alpha * 0.6f),
+                style = Stroke(width = sq * (0.006f + rnd.nextFloat() * 0.018f)))
+        }
+        // Occasional knot.
+        if (rnd.nextFloat() < 0.18f) {
+            val c = tl + Offset(sq * (0.2f + rnd.nextFloat() * 0.6f), sq * (0.2f + rnd.nextFloat() * 0.6f))
+            for (k in 1..4) drawOval(lerp(base, Color(0xFF3A1E08), 0.5f).copy(alpha = 0.10f * strength),
+                topLeft = c - Offset(sq * 0.05f * k, sq * 0.025f * k), size = Size(sq * 0.1f * k, sq * 0.05f * k), style = Stroke(sq * 0.008f))
+        }
+    }
+
+    private fun DrawScope.drawMarble(tl: Offset, sq: Float, rnd: Random, light: Boolean) {
+        repeat(5) {
+            val p = Path()
+            var x = tl.x + rnd.nextFloat() * sq; var y = tl.y
+            p.moveTo(x, y)
+            while (y < tl.y + sq) {
+                x += (rnd.nextFloat() - 0.5f) * sq * 0.25f; y += sq * 0.08f
+                p.lineTo(x, y)
+            }
+            drawPath(p, (if (light) Color(0xFF9AA0A8) else Color(0xFFDDE2E8)).copy(alpha = 0.18f + rnd.nextFloat() * 0.15f),
+                style = Stroke(width = sq * (0.004f + rnd.nextFloat() * 0.012f)), blendMode = BlendMode.SrcOver)
+        }
+    }
+}
