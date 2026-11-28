@@ -18,6 +18,25 @@ enum class MoveClass(val label: String, val symbol: String, val color: Long) {
     MISSED_WIN("Missed win", "✗", 0xFFDB6E2E),
 }
 
+/**
+ * Rates one move from the evaluations before and after it (White's point of view), using the
+ * same win-probability thresholds as the full review. Used for the live in-game rating.
+ */
+fun classifyMove(moverWhite: Boolean, before: Eval, after: Eval, playedBest: Boolean, plyIndex: Int): MoveClass {
+    val wBefore = if (moverWhite) before.whiteWinPct else 100 - before.whiteWinPct
+    val wAfter = if (moverWhite) after.whiteWinPct else 100 - after.whiteWinPct
+    val loss = (wBefore - wAfter).coerceAtLeast(0.0)
+    return when {
+        playedBest -> if (plyIndex < 8 && loss < 2) MoveClass.BOOK else MoveClass.BEST
+        wBefore > 85 && wAfter < 60 -> MoveClass.MISSED_WIN
+        loss < 2 -> if (plyIndex < 8) MoveClass.BOOK else MoveClass.EXCELLENT
+        loss < 6 -> MoveClass.GOOD
+        loss < 12 -> MoveClass.INACCURACY
+        loss < 22 -> MoveClass.MISTAKE
+        else -> MoveClass.BLUNDER
+    }
+}
+
 data class MoveReview(
     val ply: Ply,
     val index: Int,

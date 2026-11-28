@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,6 +46,7 @@ import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -81,6 +83,7 @@ import com.vchess.app.ui.components.GlassCard
 import com.vchess.app.ui.components.GlowButton
 import com.vchess.app.ui.components.PieceIcon
 import com.vchess.app.ui.components.PlayerStrip
+import com.vchess.app.ui.components.EvalBar
 import com.vchess.app.ui.components.ShimmerText
 import com.vchess.app.ui.theme.VColors
 import io.github.alluhemanth.chess.core.piece.PieceColor
@@ -129,6 +132,10 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit, onReview: (Long) -> Unit) 
                         style = MaterialTheme.typography.titleMedium, color = VColors.Text)
                     Text("${vm.timeControl.format.title} • ${vm.timeControl.label}", color = VColors.Gold, fontSize = 12.sp)
                 }
+                if (vm.evalAvailable) IconButton(onClick = { vm.toggleEval() }) {
+                    Icon(Icons.Filled.Insights, if (vm.showEval) "Hide evaluation bar" else "Show evaluation bar",
+                        tint = if (vm.showEval) VColors.Gold else VColors.TextDim)
+                }
                 IconButton(onClick = { vm.flipped = !vm.flipped }) { Icon(Icons.Filled.SwapVert, "Flip board", tint = VColors.Text) }
             }
 
@@ -138,10 +145,12 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit, onReview: (Long) -> Unit) 
                 if (topColor == PieceColor.WHITE) material else -material,
                 thinking = vm.engineThinking && vm.activeColor == topColor)
 
-            Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 6.dp, vertical = 4.dp)
                 .graphicsLayer { rotationY = flipRot.value; cameraDistance = 14f * density }) {
                 v
-                ChessBoard(
+                // Live Stockfish evaluation bar (engine & local games only)
+                if (vm.showEval && vm.evalAvailable) EvalBar(vm.displayEval, shownFlipped, Modifier.padding(end = 6.dp))
+                Box(Modifier.weight(1f)) { ChessBoard(
                     pieces = vm.displayPieces, flipped = shownFlipped, boardTheme = boardTheme, pieceTheme = pieceTheme,
                     selected = vm.selected, legalTargets = if (settings.showLegal) vm.legalTargets else emptyList(),
                     lastMove = if (settings.showLastMove) vm.displayLastMove else null, checkSquare = vm.checkSquare,
@@ -149,7 +158,7 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit, onReview: (Long) -> Unit) 
                     draggable = if (vm.isMyTurn) vm.activeColor else null, burst = vm.burst, shakeKey = vm.shakeKey,
                     animMs = (240 / settings.animSpeed).toInt(),
                     onSquareTap = vm::onSquareTap, onDragStart = vm::onDragStart, onDrop = vm::onDrop,
-                )
+                ) }
             }
 
             PlayerStrip(if (bottomColor == PieceColor.WHITE) vm.whiteName else vm.blackName, bottomColor,
@@ -159,7 +168,13 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit, onReview: (Long) -> Unit) 
                 thinking = vm.engineThinking && vm.activeColor == bottomColor)
 
             MoveStrip(vm)
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { StatusLine(vm) }
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (vm.showEval && vm.evalAvailable) MoveRatingChip(vm)
+                    Spacer(Modifier.height(8.dp))
+                    StatusLine(vm)
+                }
+            }
             ControlBar(vm, onResign = { confirmResign = true }, onChat = { showChat = true })
         }
 
@@ -357,5 +372,38 @@ private fun StatusLine(vm: GameViewModel) {
         PieceIcon(if (vm.activeColor == PieceColor.WHITE) "wP" else "bP", 20.dp)
         Spacer(Modifier.width(8.dp))
         Text(text, color = if (vm.checkSquare != null && o == null) VColors.Ember else VColors.Text, fontSize = 14.sp)
+    }
+}
+
+/** Stockfish's verdict on the move that led to the position on screen, e.g. "12. Nf3  ★ Best  +0.4". */
+@Composable
+private fun MoveRatingChip(vm: GameViewModel) {
+    vm.version
+    val rating = vm.shownMoveRating
+    val eval = vm.displayEval
+    androidx.compose.animation.AnimatedContent(rating?.second?.uci to rating?.first, label = "rating") { _ ->
+        Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            if (rating != null) {
+                val (cls, ply) = rating
+                val idx = vm.model.plies.indexOf(ply)
+                val num = "${idx / 2 + 1}${if (ply.moved.color == PieceColor.WHITE) "." else "..."}"
+                Text("$num ${ply.san}", color = VColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.size(20.dp).clip(CircleShape).background(Color(cls.color)), contentAlignment = Alignment.Center) {
+                    Text(cls.symbol, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                }
+                Spacer(Modifier.width(6.dp))
+                Text(cls.label, color = Color(cls.color), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            } else {
+                com.vchess.app.ui.components.ThinkingDots()
+                Spacer(Modifier.width(8.dp))
+                Text(if (vm.model.plies.isEmpty()) "Stockfish is evaluating…" else "Rating move…", color = VColors.TextDim, fontSize = 13.sp)
+            }
+            if (eval != null) {
+                Spacer(Modifier.width(10.dp))
+                Text(eval.display, color = VColors.Gold, fontWeight = FontWeight.Black, fontSize = 14.sp)
+            }
+        }
     }
 }
