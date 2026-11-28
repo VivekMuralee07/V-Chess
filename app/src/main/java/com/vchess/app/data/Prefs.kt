@@ -21,6 +21,7 @@ data class Settings(
     val autoUpdateCheck: Boolean = true,
     val analysisDepth: Int = 14,
     val engineLevel: Int = 5,
+    val showEvalBar: Boolean = true,
 )
 
 data class Stats(
@@ -53,6 +54,7 @@ object Prefs {
             autoUpdateCheck = sp.getBoolean("autoUpdateCheck", true),
             analysisDepth = sp.getInt("analysisDepth", 14),
             engineLevel = sp.getInt("engineLevel", 5),
+            showEvalBar = sp.getBoolean("showEvalBar", true),
         )
         _stats.value = Stats(
             sp.getInt("played", 0), sp.getInt("wins", 0), sp.getInt("losses", 0), sp.getInt("draws", 0),
@@ -67,6 +69,7 @@ object Prefs {
             .putBoolean("showLegal", s.showLegal).putBoolean("showLastMove", s.showLastMove).putBoolean("autoQueen", s.autoQueen)
             .putFloat("animSpeed", s.animSpeed).putString("claudeApiKey", s.claudeApiKey).putString("brokerUrl", s.brokerUrl)
             .putBoolean("autoUpdateCheck", s.autoUpdateCheck).putInt("analysisDepth", s.analysisDepth).putInt("engineLevel", s.engineLevel)
+            .putBoolean("showEvalBar", s.showEvalBar)
             .apply()
     }
 

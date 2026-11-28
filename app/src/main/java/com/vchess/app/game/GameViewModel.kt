@@ -37,6 +37,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import androidx.compose.runtime.mutableStateMapOf
+import com.vchess.app.analysis.MoveClass
+import com.vchess.app.analysis.classifyMove
+import com.vchess.app.engine.Eval
 
 enum class GameMode { ENGINE, LOCAL, ONLINE }
 
@@ -74,6 +82,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var rematchOffered by mutableStateOf(false); private set
     var chat by mutableStateOf<List<ChatLine>>(emptyList()); private set
     var hintsUsed by mutableStateOf(0); private set
+
+    // ---- live evaluation bar (engine & local games only: never in online play) ----
+    /** Stockfish evaluation per position (keyed by FEN without move counters), White's view. */
+    private val evals = mutableStateMapOf<String, Eval>()
+    private val bestMoves = HashMap<String, String?>()
+    private val evalMutex = Mutex()
+    var showEval by mutableStateOf(Prefs.settings.value.showEvalBar); private set
 
     private var engineJob: Job? = null
     private var clockJob: Job? = null
@@ -125,7 +140,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         outcome = null; savedGameId = null; selected = null; legalTargets = emptyList(); promotionPending = null
         viewPly = null; hintArrow = null; drawOffered = false; rematchOffered = false; engineThinking = false
         hintsUsed = 0; lowTimeWarned.clear(); clockRunning = false
+        evals.clear(); bestMoves.clear()
         bump(); SoundFx.play(Sfx.START)
+        requestEval()
     }
 
     private fun bump() { version++ }
@@ -231,6 +248,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         }
         feedback(ply)
         bump()
+        requestEval()
         model.outcome()?.let { finish(it); return ply }
         if (!timeControl.isUnlimited && !clockRunning && model.plies.isNotEmpty()) startClock()
         return ply
@@ -297,6 +315,67 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (mode == GameMode.ENGINE && model.sideToMove != playerColor) { bump(); maybeEngineMove(); return }
         selected = null; legalTargets = emptyList(); hintArrow = null; viewPly = null
         bump(); SoundFx.play(Sfx.MOVE)
+        requestEval()
+    }
+
+    // ---------------- live evaluation ----------------
+
+    val evalAvailable: Boolean get() = mode != GameMode.ONLINE
+
+    fun toggleEval() {
+        showEval = !showEval
+        Prefs.update { it.copy(showEvalBar = showEval) }
+        requestEval()
+    }
+
+    private fun key(fen: String) = ChessModel.positionKey(fen)
+
+    /** Queues a Stockfish evaluation of the current position (serialized; results cached per position). */
+    private fun requestEval() {
+        if (!showEval || !evalAvailable) return
+        val fen = model.fen
+        val k = key(fen)
+        if (evals.containsKey(k)) return
+        viewModelScope.launch {
+            evalMutex.withLock {
+                if (evals.containsKey(k) || !showEval) return@withLock
+                val terminal = withContext(Dispatchers.Default) { ChessModel(fen).outcome() }
+                if (terminal != null) {
+                    evals[k] = when (terminal.winner) { PieceColor.WHITE -> Eval(mate = 1); PieceColor.BLACK -> Eval(mate = -1); null -> Eval(0) }
+                    bestMoves[k] = null
+                    return@withLock
+                }
+                val r = runCatching { engine.analyse(fen, 12, 1, 350) }.getOrNull()?.takeIf { it.lines.isNotEmpty() }
+                    ?: runCatching { fallback.analyse(fen, 2) }.getOrNull() ?: return@withLock
+                evals[k] = r.eval
+                bestMoves[k] = r.bestMove
+            }
+        }
+    }
+
+    /** Index of the position on screen: number of plies played up to it. */
+    private val shownIndex: Int get() = viewPly?.plus(1) ?: model.plies.size
+
+    private fun fenAt(index: Int): String = if (index <= 0) model.startFen else model.plies[index - 1].fenAfter
+
+    /** Evaluation of the position on screen, or the latest earlier one while the engine is still working. */
+    val displayEval: Eval? get() {
+        version
+        var i = shownIndex
+        while (i >= 0) { evals[key(fenAt(i))]?.let { return it }; i-- }
+        return null
+    }
+
+    /** Rating of the move that led to the position on screen (null until both evaluations are in). */
+    val shownMoveRating: Pair<MoveClass, Ply>? get() {
+        version
+        val n = shownIndex
+        if (n <= 0) return null
+        val ply = model.plies.getOrNull(n - 1) ?: return null
+        val before = evals[key(fenAt(n - 1))] ?: return null
+        val after = evals[key(fenAt(n))] ?: return null
+        val best = bestMoves[key(fenAt(n - 1))]
+        return classifyMove(ply.moved.color == PieceColor.WHITE, before, after, best == ply.uci, n - 1) to ply
     }
 
     // ---------------- clocks ----------------

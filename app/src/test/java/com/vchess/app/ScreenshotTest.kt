@@ -71,6 +71,11 @@ class ScreenshotTest {
             val from = com.vchess.app.chess.sqFromName(uci.substring(0, 2)); val to = com.vchess.app.chess.sqFromName(uci.substring(2, 4))
             vm.onSquareTap(from); vm.onSquareTap(to)
         }
+        if (!vm.showEval) vm.toggleEval()
+        val end = System.currentTimeMillis() + 60_000
+        while (vm.shownMoveRating?.second?.uci != "e4d5" && System.currentTimeMillis() < end) {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(25)
+        }
         vm.onSquareTap(com.vchess.app.chess.sqFromName("c6"))
         shot("03_game", 2500) { GameScreen(vm, {}, {}) }
     }
