@@ -23,10 +23,12 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # The action's default packages include the legacy "tools" package, which current
+      # sdkmanager no longer provides (install fails), so list exactly what the build needs.
       - uses: android-actions/setup-android@v3
-
-      - name: Install NDK & CMake
-        run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1" "platforms;android-36" "build-tools;36.0.0"
+        with:
+          log-accepted-android-sdk-licenses: false
+          packages: platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018 cmake;3.22.1
 
       - uses: gradle/actions/setup-gradle@v4
 
