@@ -58,10 +58,10 @@ fun AppRoot() {
     fun go(route: String) = nav.navigate(route) { launchSingleTop = true }
 
     NavHost(nav, startDestination = "home",
-        enterTransition = { slideInHorizontally(tween(380)) { it / 3 } + fadeIn(tween(380)) },
-        exitTransition = { scaleOut(tween(380), targetScale = 0.94f) + fadeOut(tween(300)) },
-        popEnterTransition = { scaleIn(tween(380), initialScale = 0.94f) + fadeIn(tween(380)) },
-        popExitTransition = { slideOutHorizontally(tween(380)) { it / 3 } + fadeOut(tween(300)) },
+        enterTransition = { slideInHorizontally(tween(260)) { it / 3 } + fadeIn(tween(260)) },
+        exitTransition = { scaleOut(tween(260), targetScale = 0.94f) + fadeOut(tween(220)) },
+        popEnterTransition = { scaleIn(tween(260), initialScale = 0.94f) + fadeIn(tween(260)) },
+        popExitTransition = { slideOutHorizontally(tween(260)) { it / 3 } + fadeOut(tween(220)) },
     ) {
         composable("home") { HomeScreen(::go) }
         composable("engineSetup") { EngineSetupScreen(gameVm, { nav.popBackStack() }) { nav.navigate("game") { popUpTo("home") } } }
