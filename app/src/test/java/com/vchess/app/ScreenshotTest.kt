@@ -83,6 +83,19 @@ class ScreenshotTest {
     @Test fun puzzles() = shot("05_puzzles", 3000) { PuzzleScreen(PuzzleViewModel(app)) {} }
     @Test fun online() = shot("06_online") { OnlineScreen({}, {}) }
     @Test fun settings() = shot("07_settings") { SettingsScreen {} }
+    @Config(qualifiers = "w411dp-h3000dp-xxhdpi")
+    @Test fun stats() {
+        com.vchess.app.data.Ratings.clearForTests()
+        val r = java.util.Random(7)
+        val plan = listOf(4 to com.vchess.app.chess.GameFormat.BLITZ, 5 to com.vchess.app.chess.GameFormat.BLITZ, 5 to com.vchess.app.chess.GameFormat.RAPID)
+        repeat(36) { i ->
+            val (lv, f) = plan[if (i < 10) 0 else if (i % 3 == 0) 2 else 1]
+            val score = when (r.nextInt(10)) { in 0..4 -> 1.0; 5 -> 0.5; else -> 0.0 }
+            com.vchess.app.data.Ratings.record(i.toLong(), 1_700_000_000_000L + i * 3_600_000L, lv, f, score, i % 2 == 0, 40 + r.nextInt(60), "Checkmate")
+        }
+        shot("09_stats", 2500) { com.vchess.app.ui.screens.StatsScreen {} }
+    }
+
     @Config(qualifiers = "w411dp-h2300dp-xxhdpi")
     @Test fun analysis() {
         val g = importPgn("1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0")!!

@@ -258,6 +258,16 @@ private fun ResultCard(vm: GameViewModel, won: Boolean, onReview: () -> Unit, on
             Text(if (won) "🏆" else if (o.winner == null) "🤝" else "♟", fontSize = 56.sp)
             ShimmerText(vm.resultTitle(), MaterialTheme.typography.headlineMedium.copy(fontSize = 34.sp))
             Text("${o.reason.label} • ${o.resultString}", color = VColors.TextDim)
+            vm.ratedResult?.let { r ->
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("${vm.difficulty.title} · ${vm.timeControl.format.title} Elo ", color = VColors.TextDim, fontSize = 13.sp)
+                    Text("${r.ratingAfter}", color = VColors.Gold, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                    Text(if (r.delta >= 0) "  ▲ +${r.delta}" else "  ▼ ${r.delta}",
+                        color = if (r.delta >= 0) Color(0xFF0AAC23) else Color(0xFFDC3C3D), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                }
+            }
             Spacer(Modifier.height(6.dp))
             Text("${vm.model.plies.size / 2 + vm.model.plies.size % 2} moves${if (vm.hintsUsed > 0) " • ${vm.hintsUsed} hints" else ""}",
                 color = VColors.TextDim, fontSize = 12.sp)

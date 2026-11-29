@@ -54,9 +54,14 @@ object PieceSprites {
     /** Renders all 12 pieces of [theme] in the background (no-op if already done or queued). */
     fun prepare(theme: PieceTheme, shadow: Boolean = true) {
         if (!requested.add("${theme.id}@$shadow")) return
+        val setKey = "${theme.id}@$shadow"
         worker.execute {
-            CODES.forEach { code -> cache["$code@${theme.id}@$shadow"] = render(code, RES, theme, shadow) }
-            version++
+            try {
+                CODES.forEach { code -> cache["$code@${theme.id}@$shadow"] = render(code, RES, theme, shadow) }
+                version++
+            } catch (t: Throwable) {
+                requested.remove(setKey)   // allow a later retry instead of leaving the set missing forever
+            }
         }
     }
 

@@ -32,6 +32,7 @@ import com.vchess.app.ui.screens.LocalSetupScreen
 import com.vchess.app.ui.screens.OnlineScreen
 import com.vchess.app.ui.screens.PuzzleScreen
 import com.vchess.app.ui.screens.SettingsScreen
+import com.vchess.app.ui.screens.StatsScreen
 import com.vchess.app.ui.screens.TutorialScreen
 import com.vchess.app.ui.theme.VChessTheme
 import com.vchess.app.update.AppUpdater
@@ -79,5 +80,6 @@ fun AppRoot() {
         composable("puzzles") { PuzzleScreen(puzzleVm) { nav.popBackStack() } }
         composable("tutorial") { TutorialScreen { nav.popBackStack() } }
         composable("settings") { SettingsScreen { nav.popBackStack() } }
+        composable("stats") { StatsScreen { nav.popBackStack() } }
     }
 }
