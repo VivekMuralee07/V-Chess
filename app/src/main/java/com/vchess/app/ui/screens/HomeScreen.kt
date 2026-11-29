@@ -153,12 +153,18 @@ fun HomeScreen(nav: (String) -> Unit) {
                         SmallMenuCard("Review & Analyze", "AI game review", "wB", Modifier.weight(1f)) { nav("history") }
                         SmallMenuCard("Learn the Rules", "Illustrated guide", "bR", Modifier.weight(1f)) { nav("tutorial") }
                     }
-                    GlassCard(Modifier.fillMaxWidth()) {
+                    GlassCard(Modifier.fillMaxWidth(), onClick = { nav("stats") }) {
+                      Column(Modifier.padding(top = 4.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("📊  Statistics & Elo", color = VColors.Text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text("View ›", color = VColors.Gold, fontWeight = FontWeight.Bold)
+                        }
                         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                             Stat("Games", stats.played.toString()); Stat("Wins", stats.wins.toString(), VColors.Good)
                             Stat("Draws", stats.draws.toString(), VColors.TextDim); Stat("Losses", stats.losses.toString(), VColors.Bad)
                             Stat("Solved", stats.puzzlesSolved.toString(), VColors.Teal)
                         }
+                      }
                     }
                     Spacer(Modifier.height(20.dp))
                 }

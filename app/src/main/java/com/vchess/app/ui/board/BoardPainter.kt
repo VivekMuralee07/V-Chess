@@ -48,7 +48,10 @@ object BoardPainter {
 
     fun prepare(theme: BoardTheme) {
         if (!requested.add(theme.id)) return
-        worker.execute { cache[theme.id] = texture(theme, RES); version++ }
+        worker.execute {
+            try { cache[theme.id] = texture(theme, RES); version++ }
+            catch (t: Throwable) { requested.remove(theme.id) }   // retry on the next request
+        }
     }
 
     /** Synchronous render (used by the background worker and by tests). */

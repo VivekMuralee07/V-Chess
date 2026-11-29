@@ -82,6 +82,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var rematchOffered by mutableStateOf(false); private set
     var chat by mutableStateOf<List<ChatLine>>(emptyList()); private set
     var hintsUsed by mutableStateOf(0); private set
+    /** Rating change from the game just finished (vs the computer only). */
+    var ratedResult by mutableStateOf<com.vchess.app.data.RatedGame?>(null); private set
 
     // ---- live evaluation bar (engine & local games only: never in online play) ----
     /** Stockfish evaluation per position (keyed by FEN without move counters), White's view. */
@@ -139,7 +141,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         whiteMs = tc.baseSeconds * 1000L; blackMs = tc.baseSeconds * 1000L
         outcome = null; savedGameId = null; selected = null; legalTargets = emptyList(); promotionPending = null
         viewPly = null; hintArrow = null; drawOffered = false; rematchOffered = false; engineThinking = false
-        hintsUsed = 0; lowTimeWarned.clear(); clockRunning = false
+        hintsUsed = 0; lowTimeWarned.clear(); clockRunning = false; ratedResult = null
         evals.clear(); bestMoves.clear()
         bump(); SoundFx.play(Sfx.START)
         requestEval()
@@ -523,6 +525,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 model.startFen, model.plies.map { it.uci }, model.pgn(tags, o.resultString), timeControl.label,
                 me?.let { it == PieceColor.WHITE }))
             savedGameId = id
+            // Rated: games vs the computer adjust the Elo for this difficulty level and format.
+            if (mode == GameMode.ENGINE && me != null && model.plies.size >= 2) {
+                val score = when (o.winner) { null -> 0.5; me -> 1.0; else -> 0.0 }
+                ratedResult = com.vchess.app.data.Ratings.record(id, id, difficulty.level, timeControl.format, score,
+                    me == PieceColor.WHITE, model.plies.size, o.reason.label)
+            }
         }
         bump()
     }

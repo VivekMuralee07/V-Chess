@@ -58,6 +58,10 @@ fun EngineSetupScreen(vm: GameViewModel, onBack: () -> Unit, onStart: () -> Unit
                 Column(Modifier.weight(1f)) {
                     Text(level.title, style = MaterialTheme.typography.titleLarge, color = VColors.Text)
                     Text("Level ${level.level} • ~${level.elo} Elo", color = VColors.Gold)
+                    val myRating = com.vchess.app.data.Ratings.rating(level.level, tc.format)
+                    val myGames = com.vchess.app.data.Ratings.gamesIn(level.level, tc.format)
+                    Text("Your ${tc.format.title} rating here: $myRating" + if (myGames == 0) " (new)" else " ($myGames games)",
+                        color = VColors.Teal, fontSize = 12.sp)
                     Text(if (StockfishBridge.available) "Powered by Stockfish 17.1 (NNUE)" else "Lite engine (Stockfish unavailable on this device)",
                         color = VColors.TextDim, fontSize = 11.sp)
                 }

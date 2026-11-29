@@ -4,6 +4,7 @@ import android.app.Application
 import com.vchess.app.audio.SoundFx
 import com.vchess.app.data.Prefs
 import com.vchess.app.data.SavedGames
+import com.vchess.app.data.Ratings
 import com.vchess.app.puzzles.PuzzleRepository
 import com.vchess.app.ui.board.BoardPainter
 import com.vchess.app.ui.board.BoardThemes
@@ -15,6 +16,7 @@ class VChessApp : Application() {
         super.onCreate()
         Prefs.init(this)
         SavedGames.init(this)
+        Ratings.init(this)   // after SavedGames: first run backfills from saved games
         PuzzleRepository.init(this)
         SoundFx.init(this)
         warmUpGraphics()
