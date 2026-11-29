@@ -56,7 +56,7 @@ fun ScreenScaffold(title: String, onBack: () -> Unit, scroll: Boolean = true, ac
                 Text(title, style = MaterialTheme.typography.headlineMedium, color = VColors.Text, modifier = Modifier.weight(1f))
                 actions()
             }
-            val m = Modifier.fillMaxSize().padding(horizontal = 16.dp)
+            val m = Modifier.fillMaxSize().padding(horizontal = 12.dp)
             Column(if (scroll) m.verticalScroll(rememberScrollState()) else m, content = content)
         }
     }

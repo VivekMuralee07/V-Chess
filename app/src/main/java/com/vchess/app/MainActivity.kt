@@ -64,7 +64,7 @@ fun AppRoot() {
         popEnterTransition = { scaleIn(tween(260), initialScale = 0.94f) + fadeIn(tween(260)) },
         popExitTransition = { slideOutHorizontally(tween(260)) { it / 3 } + fadeOut(tween(220)) },
     ) {
-        composable("home") { HomeScreen(::go) }
+        composable("home") { HomeScreen(::go) { saved -> if (gameVm.resume(saved)) go("game") else com.vchess.app.data.ActiveGameStore.clear() } }
         composable("engineSetup") { EngineSetupScreen(gameVm, { nav.popBackStack() }) { nav.navigate("game") { popUpTo("home") } } }
         composable("localSetup") { LocalSetupScreen(gameVm, { nav.popBackStack() }) { nav.navigate("game") { popUpTo("home") } } }
         composable("online") {

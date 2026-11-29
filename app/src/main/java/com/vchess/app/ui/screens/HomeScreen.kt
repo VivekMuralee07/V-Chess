@@ -74,10 +74,11 @@ private val OPERA_GAME = listOf("e2e4", "e7e5", "g1f3", "d7d6", "d2d4", "c8g4", 
     "e7e6", "b5d7", "f6d7", "b3b8", "d7b8", "d1d8")
 
 @Composable
-fun HomeScreen(nav: (String) -> Unit) {
+fun HomeScreen(nav: (String) -> Unit, onResume: (com.vchess.app.data.ActiveGame) -> Unit = {}) {
     val settings by Prefs.settings.collectAsState()
     val stats by Prefs.stats.collectAsState()
     val update by AppUpdater.state.collectAsState()
+    val active by com.vchess.app.data.ActiveGameStore.current.collectAsState()
     // Entrance animation only on first launch, not every time you come back to home.
     var shown by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
@@ -141,6 +142,7 @@ fun HomeScreen(nav: (String) -> Unit) {
 
             AnimatedVisibility(shown, enter = fadeIn(tween(600)) + slideInVertically(tween(600)) { it / 3 }) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    active?.takeIf { it.moves.isNotEmpty() }?.let { g -> ResumeCard(g, onResume = { onResume(g) }) }
                     BigMenuCard("Play vs Computer", "Stockfish 17.1 • 10 levels from Novice to Max", "bQ",
                         Brush.linearGradient(listOf(Color(0xFFE9B949), Color(0xFFB0641E)))) { nav("engineSetup") }
                     BigMenuCard("Play Online", "Public rooms • Join with a 6-letter code", "wN",
@@ -207,6 +209,31 @@ private fun SmallMenuCard(title: String, subtitle: String, piece: String, modifi
             Spacer(Modifier.weight(1f))
             Text(title, style = MaterialTheme.typography.titleMedium, color = VColors.Text)
             Text(subtitle, color = VColors.TextDim, fontSize = 12.sp)
+        }
+    }
+}
+
+/** Unfinished game saved on this device: resume it or discard it. */
+@Composable
+private fun ResumeCard(g: com.vchess.app.data.ActiveGame, onResume: () -> Unit) {
+    val title = when (g.mode) {
+        "ENGINE" -> "vs ${com.vchess.app.engine.Difficulty.of(g.level).title}"
+        "ONLINE" -> "Online vs ${g.online?.opponent ?: "opponent"}"
+        else -> "Pass & Play"
+    }
+    val moveNo = (g.moves.size + 1) / 2
+    GlassCard(Modifier.fillMaxWidth(), onClick = onResume, glow = VColors.tealBrush) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("▶", color = VColors.Teal, fontSize = 26.sp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Resume game", style = MaterialTheme.typography.titleMedium, color = VColors.Text)
+                Text("$title • ${g.tc.format.title} ${g.tc.label} • move $moveNo", color = VColors.TextDim, fontSize = 12.sp)
+            }
+            androidx.compose.material3.TextButton(onClick = {
+                if (g.mode == "ONLINE") com.vchess.app.online.OnlineSession.leave()
+                com.vchess.app.data.ActiveGameStore.clear()
+            }) { Text("Discard", color = VColors.TextDim) }
         }
     }
 }

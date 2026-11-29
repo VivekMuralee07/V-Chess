@@ -105,9 +105,9 @@ fun ThinkingDots() {
 
 /** Vertical evaluation bar (White at the bottom unless flipped). */
 @Composable
-fun EvalBar(eval: Eval?, flipped: Boolean, modifier: Modifier = Modifier) {
+fun EvalBar(eval: Eval?, flipped: Boolean, modifier: Modifier = Modifier, width: androidx.compose.ui.unit.Dp = 22.dp, showLabel: Boolean = true) {
     val pct by animateFloatAsState(((eval?.whiteWinPct ?: 50.0) / 100.0).toFloat(), tween(600), label = "eval")
-    Box(modifier.width(22.dp).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(Color(0xFF2B2B2B))) {
+    Box(modifier.width(width).fillMaxHeight().clip(RoundedCornerShape(8.dp)).background(Color(0xFF2B2B2B))) {
         Canvas(Modifier.fillMaxSize()) {
             val whiteH = size.height * pct
             val top = if (!flipped) size.height - whiteH else 0f
@@ -115,7 +115,7 @@ fun EvalBar(eval: Eval?, flipped: Boolean, modifier: Modifier = Modifier) {
                 androidx.compose.ui.geometry.Size(size.width, whiteH))
             drawLine(VColors.Gold, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 2f)
         }
-        Text(eval?.display ?: "", fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, color = if (pct > 0.5f != flipped) Color.Black else Color.White,
+        if (showLabel) Text(eval?.display ?: "", fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, color = if (pct > 0.5f != flipped) Color.Black else Color.White,
             modifier = Modifier.align(if ((pct > 0.5f) != flipped) Alignment.BottomCenter else Alignment.TopCenter).padding(vertical = 3.dp))
     }
 }

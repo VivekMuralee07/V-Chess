@@ -29,8 +29,14 @@ import kotlin.random.Random
  * scale it to their size, so a frame costs one bitmap draw and screen changes cost nothing.
  */
 object BoardPainter {
-    /** Texture resolution in px (96 px per square). */
-    const val RES = 768
+    /** Texture resolution in px; matched to the screen by [configure] so boards render at native sharpness. */
+    var RES = 1024
+        private set
+
+    /** Sizes the texture to the device: one texel per screen pixel for a full-width board (max 2048). */
+    fun configure(screenWidthPx: Int) {
+        RES = ((screenWidthPx.coerceIn(768, 2048) + 7) / 8) * 8
+    }
     private val cache = ConcurrentHashMap<String, ImageBitmap>()
     private val requested = ConcurrentHashMap.newKeySet<String>()
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "vchess-board").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 } }

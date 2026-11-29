@@ -129,7 +129,7 @@ fun ChessBoard(
 ) {
     BoxWithConstraints(modifier.aspectRatio(1f)) {
         val total = constraints.maxWidth.toFloat()
-        val frame = if (framed) total * 0.032f else 0f
+        val frame = if (framed) total * 0.02f else 0f
         val boardPx = total - frame * 2
         val sq = boardPx / 8f
         val density = LocalDensity.current
@@ -250,7 +250,7 @@ private fun BoardSurface(
         // Board texture + square highlights
         Canvas(Modifier.fillMaxSize()) {
             val pulseA = pulseState.value
-            if (texture != null) drawImage(texture, dstSize = boardSizeInt, filterQuality = FilterQuality.Medium)
+            if (texture != null) drawImage(texture, dstSize = boardSizeInt, filterQuality = FilterQuality.High)
             else for (i in 0 until 64) {
                 val light = (i % 8 + i / 8) % 2 == 1
                 drawRect(if (light) boardTheme.light else boardTheme.dark, topLeft(i), Size(sq, sq))
@@ -293,7 +293,7 @@ private fun BoardSurface(
                 LaunchedEffect(Unit) { a.animateTo(0f, tween(animMs + 160)) }
                 val tl = topLeft(g.square)
                 val bmp = PieceSprites.get(g.code, pieceTheme)
-                if (bmp != null) Image(bmp, null, filterQuality = FilterQuality.Medium, modifier =
+                if (bmp != null) Image(bmp, null, filterQuality = FilterQuality.High, modifier =
                     Modifier.offset { IntOffset(tl.x.roundToInt(), tl.y.roundToInt()) }.size(with(LocalDensity.current) { sq.toDp() })
                         .graphicsLayer { alpha = a.value; scaleX = 0.6f + 0.4f * a.value; scaleY = 0.6f + 0.4f * a.value; rotationZ = (1 - a.value) * 25f })
             }
@@ -323,7 +323,7 @@ private fun BoardSurface(
                 }
                 val scale = (if (dragging) 1.28f else lift.value) * appear.value
                 val bmp = PieceSprites.get(e.code, pieceTheme)
-                if (bmp != null) Image(bmp, null, filterQuality = FilterQuality.Medium, modifier =
+                if (bmp != null) Image(bmp, null, filterQuality = FilterQuality.High, modifier =
                     Modifier.offset { IntOffset(pos.value.x.roundToInt(), pos.value.y.roundToInt()) }
                         .size(with(LocalDensity.current) { sq.toDp() })
                         .graphicsLayer {

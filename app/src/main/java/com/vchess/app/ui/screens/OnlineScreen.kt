@@ -44,9 +44,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
+import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -73,7 +73,8 @@ fun OnlineScreen(onBack: () -> Unit, onGameStart: () -> Unit) {
     var public by remember { mutableStateOf(true) }
     var joinCode by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val clipScope = androidx.compose.runtime.rememberCoroutineScope()
     val context = LocalContext.current
 
     LaunchedEffect(Unit) {
@@ -98,7 +99,7 @@ fun OnlineScreen(onBack: () -> Unit, onGameStart: () -> Unit) {
             }
         }
         if (status == OnlineStatus.WAITING_FOR_OPPONENT && code != null) {
-            WaitingCard(code!!, public, tc, onCopy = { clipboard.setText(AnnotatedString(code!!)) }, onShare = {
+            WaitingCard(code!!, public, tc, onCopy = { val c = code!!; clipScope.launch { clipboard.setClipEntry(androidx.compose.ui.platform.ClipEntry(android.content.ClipData.newPlainText("V-Chess room code", c))) } }, onShare = {
                 val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
                     .putExtra(android.content.Intent.EXTRA_TEXT, "Play chess with me on V-Chess! Room code: $code")
                 context.startActivity(android.content.Intent.createChooser(i, "Invite a friend"))

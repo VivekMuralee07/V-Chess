@@ -17,6 +17,8 @@ class VChessApp : Application() {
         Prefs.init(this)
         SavedGames.init(this)
         Ratings.init(this)   // after SavedGames: first run backfills from saved games
+        com.vchess.app.data.ActiveGameStore.init(this)
+        com.vchess.app.chess.OpeningBook.init(this)
         PuzzleRepository.init(this)
         SoundFx.init(this)
         warmUpGraphics()
@@ -25,6 +27,10 @@ class VChessApp : Application() {
     /** Starts rendering the board texture and piece sprites in the background at launch. */
     private fun warmUpGraphics() {
         val s = Prefs.settings.value
+        val dm = resources.displayMetrics
+        val shortSide = minOf(dm.widthPixels, dm.heightPixels)
+        BoardPainter.configure(shortSide)
+        PieceSprites.configure(shortSide)
         BoardPainter.prepare(BoardThemes.of(s.boardTheme))
         val pieces = PieceThemes.of(s.pieceTheme)
         PieceSprites.prepare(pieces, shadow = true)
