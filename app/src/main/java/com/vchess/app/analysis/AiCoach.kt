@@ -29,6 +29,8 @@ Keep it under 450 words. Plain text and '- ' bullets only, no tables."""
     fun buildGameDigest(review: GameReview, pgn: String, playerColor: PieceColor?): String = buildString {
         appendLine("PGN:"); appendLine(pgn); appendLine()
         playerColor?.let { appendLine("The player being coached played ${it.label()}.") }
+        com.vchess.app.chess.OpeningBook.forGame(review.moves.firstOrNull()?.ply?.fenBefore ?: "", review.moves.take(40).map { it.ply.fenAfter })
+            ?.let { appendLine("Opening (from the Lichess opening database): ${it.display}") }
         appendLine("White accuracy: %.1f%%, Black accuracy: %.1f%%".format(review.white.accuracy, review.black.accuracy))
         appendLine("Move review (eval from White's view, win% loss for mover):")
         review.moves.forEach { m ->

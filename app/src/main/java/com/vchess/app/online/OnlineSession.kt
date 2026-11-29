@@ -30,6 +30,10 @@ sealed class OnlineEvent {
     data object RematchAccepted : OnlineEvent()
     data object OpponentLeft : OnlineEvent()
     data class Error(val message: String) : OnlineEvent()
+    /** The opponent's view of the game after a reconnect. */
+    data class Sync(val moves: List<String>, val whiteMs: Long, val blackMs: Long) : OnlineEvent()
+    /** Opponent went quiet (false) or was heard again (true). */
+    data class OpponentConnection(val connected: Boolean) : OnlineEvent()
 }
 
 /**
@@ -39,7 +43,15 @@ sealed class OnlineEvent {
  */
 object OnlineSession {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    val myId: String = UUID.randomUUID().toString().take(12)
+    /** Stable across app restarts so a player can rejoin their room as themselves. */
+    val myId: String by lazy {
+        com.vchess.app.data.Prefs.getString("onlineId") ?: UUID.randomUUID().toString().take(12).also { com.vchess.app.data.Prefs.putString("onlineId", it) }
+    }
+    /** Supplies our move list and clocks when the opponent asks to resync (set by the game screen). */
+    @Volatile var stateProvider: (() -> SyncState?)? = null
+    /** Our own connection to the relay (false while reconnecting). */
+    val connection = MutableStateFlow(true)
+    private var opponentQuiet = false
     private var client: MqttWsClient? = null
     private var jobs = mutableListOf<Job>()
 
@@ -72,7 +84,11 @@ object OnlineSession {
             val c = MqttWsClient(url, "vchess-$myId-${Random.nextInt(1000)}")
             if (c.connect()) {
                 client = c
+                connection.value = true
                 jobs += scope.launch { c.messages.collect { onMessage(it) } }
+                jobs += scope.launch { c.connected.collect { connection.value = it } }
+                // After a dropped connection heals, ask the opponent for anything we missed.
+                jobs += scope.launch { c.reconnected.collect { if (status.value == OnlineStatus.PLAYING) send(RoomMsg("sync_req", myId)) } }
                 return c
             }
         }
@@ -158,6 +174,34 @@ object OnlineSession {
 
     fun leave() = scope.launch { leaveInternal() }
 
+    /** Details needed to rejoin the current room after the app restarts (null if not playing). */
+    fun resumeInfo(): com.vchess.app.data.OnlineResume? {
+        val code = roomCode.value ?: return null
+        if (status.value != OnlineStatus.PLAYING) return null
+        return com.vchess.app.data.OnlineResume(code, isHost, iAmWhite, opponentName)
+    }
+
+    /** Rejoins a room we were playing in (after the app was closed) and asks the opponent to resync. */
+    fun rejoin(r: com.vchess.app.data.OnlineResume, tc: TimeControl) = scope.launch {
+        val c = ensureClient() ?: return@launch
+        isHost = r.isHost; iAmWhite = r.iAmWhite; opponentName = r.opponent; timeControl = tc
+        roomCode.value = r.roomCode
+        c.subscribe(Topics.room(r.roomCode))
+        status.value = OnlineStatus.PLAYING
+        delay(300)
+        send(RoomMsg("sync_req", myId))
+        startHeartbeat()
+    }
+
+    fun sendSync(state: SyncState) =
+        send(RoomMsg("sync", myId, moves = state.moves.joinToString(" "), whiteMs = state.whiteMs, blackMs = state.blackMs))
+
+    /** Called when the app returns to the foreground: heal a dropped connection right away. */
+    fun ensureConnected() {
+        val c = client ?: return
+        if (!c.connected.value && status.value == OnlineStatus.PLAYING) c.scheduleReconnect()
+    }
+
     private fun leaveInternal() {
         if (roomCode.value != null) {
             send(RoomMsg("leave", myId))
@@ -172,13 +216,16 @@ object OnlineSession {
 
     private fun startHeartbeat() {
         lastSeen = System.currentTimeMillis()
+        opponentQuiet = false
         jobs += scope.launch {
             while (isActive && status.value == OnlineStatus.PLAYING) {
                 send(RoomMsg("ping", myId))
-                delay(10_000)
-                if (System.currentTimeMillis() - lastSeen > 60_000) {
-                    _events.tryEmit(OnlineEvent.OpponentLeft); break
-                }
+                delay(5_000)
+                // While our own connection is down we can't hear the opponent: don't count that against them.
+                if (!connection.value) { lastSeen = System.currentTimeMillis(); continue }
+                val silent = System.currentTimeMillis() - lastSeen
+                if (silent > 25_000 && !opponentQuiet) { opponentQuiet = true; _events.tryEmit(OnlineEvent.OpponentConnection(false)) }
+                if (silent > 120_000) { _events.tryEmit(OnlineEvent.OpponentLeft); break }
             }
         }
     }
@@ -194,6 +241,7 @@ object OnlineSession {
         val msg = runCatching { onlineJson.decodeFromString(RoomMsg.serializer(), m.payload) }.getOrNull() ?: return
         if (msg.from == myId) return
         lastSeen = System.currentTimeMillis()
+        if (opponentQuiet) { opponentQuiet = false; _events.tryEmit(OnlineEvent.OpponentConnection(true)) }
         when (msg.type) {
             "join" -> if (isHost) {
                 if (guestId == null || guestId == msg.from) {
@@ -235,6 +283,8 @@ object OnlineSession {
                 _events.tryEmit(OnlineEvent.Started(iAmWhite, opponentName, timeControl))
             }
             "leave" -> _events.tryEmit(OnlineEvent.OpponentLeft)
+            "sync_req" -> stateProvider?.invoke()?.let { sendSync(it) }
+            "sync" -> _events.tryEmit(OnlineEvent.Sync(msg.moves.split(" ").filter { it.isNotBlank() }, msg.whiteMs, msg.blackMs))
         }
     }
 }

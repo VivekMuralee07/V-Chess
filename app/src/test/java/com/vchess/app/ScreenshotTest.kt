@@ -62,7 +62,12 @@ class ScreenshotTest {
         }
     }
 
-    @Test fun home() = shot("01_home", 4000) { HomeScreen {} }
+    @Test fun home() {
+        com.vchess.app.data.ActiveGameStore.save(com.vchess.app.data.ActiveGame("ENGINE", com.vchess.app.chess.START_FEN,
+            listOf("e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "d2d3", "f8c5", "c2c3", "d7d6", "b2b4", "c5b6", "a2a4", "a7a6", "e1g1", "e8g8", "b1d2", "h7h6", "h2h3", "c6e7", "f1e1", "e7g6", "d2f1", "c7c6"),
+            420_000, 398_000, com.vchess.app.chess.TimeControl(600, 5), 5, true, "Player", "Intermediate", true, 0, 0L))
+        shot("01_home", 4000) { HomeScreen(nav = {}) }
+    }
     @Test fun engineSetup() = shot("02_engine_setup") { EngineSetupScreen(GameViewModel(app), {}, {}) }
     @Test fun game() {
         val vm = GameViewModel(app)
@@ -76,6 +81,7 @@ class ScreenshotTest {
         while (vm.shownMoveRating?.second?.uci != "e4d5" && System.currentTimeMillis() < end) {
             org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(25)
         }
+        com.vchess.app.chess.OpeningBook.setForTests(com.vchess.app.chess.OpeningBook.load(java.io.File("src/main/assets/openings.tsv").readText()))
         vm.onSquareTap(com.vchess.app.chess.sqFromName("c6"))
         shot("03_game", 2500) { GameScreen(vm, {}, {}) }
     }

@@ -37,10 +37,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.ensureActive
+import com.vchess.app.data.ActiveGame
+import com.vchess.app.data.ActiveGameStore
+import com.vchess.app.online.SyncState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import androidx.compose.runtime.mutableStateMapOf
 import com.vchess.app.analysis.MoveClass
 import com.vchess.app.analysis.classifyMove
@@ -89,8 +91,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Stockfish evaluation per position (keyed by FEN without move counters), White's view. */
     private val evals = mutableStateMapOf<String, Eval>()
     private val bestMoves = HashMap<String, String?>()
-    private val evalMutex = Mutex()
+    private var evalJob: Job? = null
     var showEval by mutableStateOf(Prefs.settings.value.showEvalBar); private set
+
+    /** Games vs the computer are rated until a hint or takeback is used. */
+    var rated by mutableStateOf(true); private set
+    /** Online: the opponent has gone quiet (reconnecting); cleared when they are heard again. */
+    var opponentDisconnected by mutableStateOf(false); private set
 
     private var engineJob: Job? = null
     private var clockJob: Job? = null
@@ -100,6 +107,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         onlineJob = viewModelScope.launch { OnlineSession.events.collect { onOnline(it) } }
+        // Lets the online session answer a reconnecting opponent's sync request with our move list.
+        OnlineSession.stateProvider = {
+            if (mode == GameMode.ONLINE && outcome == null) com.vchess.app.online.SyncState(model.plies.map { it.uci }, whiteMs, blackMs) else null
+        }
     }
 
     // ---------------- setup ----------------
@@ -142,7 +153,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         outcome = null; savedGameId = null; selected = null; legalTargets = emptyList(); promotionPending = null
         viewPly = null; hintArrow = null; drawOffered = false; rematchOffered = false; engineThinking = false
         hintsUsed = 0; lowTimeWarned.clear(); clockRunning = false; ratedResult = null
-        evals.clear(); bestMoves.clear()
+        rated = true; opponentDisconnected = false
+        evalJob?.cancel(); evals.clear(); bestMoves.clear()
         bump(); SoundFx.play(Sfx.START)
         requestEval()
     }
@@ -183,6 +195,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     val activeColor: PieceColor get() { version; return model.sideToMove }
+
+    /** Named opening reached so far (Lichess opening database). */
+    val opening: com.vchess.app.chess.Opening? get() {
+        version
+        val n = viewPly?.plus(1) ?: model.plies.size
+        return com.vchess.app.chess.OpeningBook.forGame(model.startFen, model.plies.take(minOf(n, 40)).map { it.fenAfter })
+    }
 
     // ---------------- interaction ----------------
 
@@ -253,6 +272,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         requestEval()
         model.outcome()?.let { finish(it); return ply }
         if (!timeControl.isUnlimited && !clockRunning && model.plies.isNotEmpty()) startClock()
+        persist()
         return ply
     }
 
@@ -278,6 +298,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (mode != GameMode.ENGINE || outcome != null) return
         val pc = playerColor ?: return
         if (model.sideToMove == pc) return
+        evalJob?.cancel()   // the engine's move has priority over the live evaluation (and its clock is running)
         engineJob?.cancel()
         engineJob = viewModelScope.launch {
             engineThinking = true
@@ -285,7 +306,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             val started = System.currentTimeMillis()
             val clock = if (timeControl.isUnlimited) null else EngineClock(whiteMs, blackMs, timeControl.incrementSeconds * 1000L)
             var res = runCatching { engine.bestMove(fen, difficulty, clock) }.getOrNull()
-            if (res?.bestMove == null || model.findMove(res.bestMove!!) == null) res = fallback.bestMove(fen, difficulty, clock)
+            val best = res?.bestMove
+            if (best == null || model.findMove(best) == null) res = fallback.bestMove(fen, difficulty, clock)
             val minThink = if (difficulty.level <= 3) 600L else 350L
             val elapsed = System.currentTimeMillis() - started
             if (elapsed < minThink) delay(minThink - elapsed)
@@ -294,8 +316,17 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** True when using a hint or takeback now would make a rated game unrated. */
+    val assistanceCostsRating: Boolean get() = mode == GameMode.ENGINE && rated && outcome == null
+
+    private fun markUnrated() {
+        if (mode == GameMode.ENGINE && rated) { rated = false; showToast("Hint/takeback used: this game is now unrated") }
+    }
+
     fun requestHint() {
         if (!isMyTurn || mode == GameMode.ONLINE) return
+        markUnrated()
+        persist()
         viewModelScope.launch {
             engineThinking = true
             val r = runCatching { engine.analyse(model.fen, 14, 1, 1200) }.getOrNull()?.takeIf { it.bestMove != null }
@@ -312,11 +343,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (outcome != null || mode == GameMode.ONLINE) return
         engineJob?.cancel(); engineThinking = false
         if (model.plies.isEmpty()) return
+        markUnrated()
         model.undo()
         if (mode == GameMode.ENGINE && playerColor != null && model.sideToMove != playerColor && model.plies.isNotEmpty()) model.undo()
-        if (mode == GameMode.ENGINE && model.sideToMove != playerColor) { bump(); maybeEngineMove(); return }
+        if (mode == GameMode.ENGINE && model.sideToMove != playerColor) { bump(); persist(); maybeEngineMove(); return }
         selected = null; legalTargets = emptyList(); hintArrow = null; viewPly = null
         bump(); SoundFx.play(Sfx.MOVE)
+        persist()
         requestEval()
     }
 
@@ -332,28 +365,40 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun key(fen: String) = ChessModel.positionKey(fen)
 
-    /** Queues a Stockfish evaluation of the current position (serialized; results cached per position). */
+    /**
+     * Evaluates, in the background, the current position and the two before it (needed to rate the
+     * last two moves), skipping cached ones. Against the computer this only runs on the player's turn:
+     * it never competes with the engine's search or eats into the engine's clock, and it is cancelled
+     * as soon as the engine has to move.
+     */
     private fun requestEval() {
         if (!showEval || !evalAvailable) return
-        val fen = model.fen
-        val k = key(fen)
-        if (evals.containsKey(k)) return
-        viewModelScope.launch {
-            evalMutex.withLock {
-                if (evals.containsKey(k) || !showEval) return@withLock
+        if (mode == GameMode.ENGINE && outcome == null && playerColor != null && model.sideToMove != playerColor) return
+        val n = model.plies.size
+        val fens = listOf(n, n - 1, n - 2).filter { it >= 0 }.map { fenAt(it) }.distinct().filter { !evals.containsKey(key(it)) }
+        if (fens.isEmpty()) return
+        evalJob?.cancel()
+        evalJob = viewModelScope.launch {
+            for (fen in fens) {
+                val k = key(fen)
+                if (evals.containsKey(k)) continue
                 val terminal = withContext(Dispatchers.Default) { ChessModel(fen).outcome() }
                 if (terminal != null) {
                     evals[k] = when (terminal.winner) { PieceColor.WHITE -> Eval(mate = 1); PieceColor.BLACK -> Eval(mate = -1); null -> Eval(0) }
                     bestMoves[k] = null
-                    return@withLock
+                    continue
                 }
-                val r = runCatching { engine.analyse(fen, 12, 1, 350) }.getOrNull()?.takeIf { it.lines.isNotEmpty() }
-                    ?: runCatching { fallback.analyse(fen, 2) }.getOrNull() ?: return@withLock
+                val r = attempt { engine.analyse(fen, 12, 1, 350) }?.takeIf { it.lines.isNotEmpty() }
+                    ?: attempt { fallback.analyse(fen, 2) } ?: continue
+                ensureActive()
                 evals[k] = r.eval
                 bestMoves[k] = r.bestMove
             }
         }
     }
+
+    /** Like runCatching, but lets coroutine cancellation propagate. */
+    private suspend fun <T> attempt(block: suspend () -> T): T? = try { block() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
 
     /** Index of the position on screen: number of plies played up to it. */
     private val shownIndex: Int get() = viewPly?.plus(1) ?: model.plies.size
@@ -465,6 +510,26 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             OnlineEvent.OpponentLeft -> if (outcome == null && mode == GameMode.ONLINE)
                 finish(Outcome(playerColor, EndReason.ABANDONED)) else showToast("Opponent left the room")
             is OnlineEvent.Error -> showToast(e.message)
+            is OnlineEvent.Sync -> reconcile(e)
+            is OnlineEvent.OpponentConnection -> {
+                opponentDisconnected = !e.connected
+                if (e.connected) showToast("Opponent reconnected")
+            }
+        }
+    }
+
+    /** After a reconnect, catch up on moves the other side has that we missed (or send ours). */
+    private fun reconcile(e: OnlineEvent.Sync) {
+        if (mode != GameMode.ONLINE || outcome != null) return
+        val mine = model.plies.map { it.uci }
+        when {
+            e.moves.size > mine.size && e.moves.take(mine.size) == mine -> {
+                viewPly = null
+                for (m in e.moves.drop(mine.size)) { applyMove(m) ?: break; if (outcome != null) break }
+                whiteMs = e.whiteMs; blackMs = e.blackMs
+                showToast("Game synced")
+            }
+            mine.size > e.moves.size && mine.take(e.moves.size) == e.moves -> OnlineSession.sendSync(SyncState(mine, whiteMs, blackMs))
         }
     }
 
@@ -526,12 +591,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 me?.let { it == PieceColor.WHITE }))
             savedGameId = id
             // Rated: games vs the computer adjust the Elo for this difficulty level and format.
-            if (mode == GameMode.ENGINE && me != null && model.plies.size >= 2) {
+            if (mode == GameMode.ENGINE && me != null && model.plies.size >= 2 && rated) {
                 val score = when (o.winner) { null -> 0.5; me -> 1.0; else -> 0.0 }
                 ratedResult = com.vchess.app.data.Ratings.record(id, id, difficulty.level, timeControl.format, score,
                     me == PieceColor.WHITE, model.plies.size, o.reason.label)
             }
         }
+        ActiveGameStore.clear()
         bump()
     }
 
@@ -546,7 +612,44 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun leaveOnline() { if (mode == GameMode.ONLINE) OnlineSession.leave() }
+    fun leaveOnline() { if (mode == GameMode.ONLINE) { OnlineSession.leave(); ActiveGameStore.clear() } }
+
+    // ---------------- save & resume ----------------
+
+    /** Saves the game in progress (called after every move and when the app goes to the background). */
+    fun persist() {
+        if (outcome != null) return
+        val online = if (mode == GameMode.ONLINE) OnlineSession.resumeInfo() else null
+        if (mode == GameMode.ONLINE && online == null) return
+        ActiveGameStore.save(ActiveGame(mode.name, model.startFen, model.plies.map { it.uci }, whiteMs, blackMs, timeControl,
+            difficulty.level, playerColor?.let { it == PieceColor.WHITE }, whiteName, blackName, rated, hintsUsed,
+            System.currentTimeMillis(), online))
+    }
+
+    /** Restores a saved game; returns false if it can't be replayed. */
+    fun resume(g: ActiveGame): Boolean {
+        val m = ChessModel(g.startFen)
+        if (g.moves.any { m.play(it) == null }) return false
+        mode = runCatching { GameMode.valueOf(g.mode) }.getOrDefault(GameMode.LOCAL)
+        difficulty = Difficulty.of(g.level)
+        playerColor = g.playerWhite?.let { if (it) PieceColor.WHITE else PieceColor.BLACK }
+        whiteName = g.whiteName; blackName = g.blackName
+        reset(g.tc, g.startFen)
+        model = m
+        whiteMs = g.whiteMs; blackMs = g.blackMs
+        rated = g.rated; hintsUsed = g.hintsUsed
+        flipped = playerColor == PieceColor.BLACK
+        bump()
+        when (mode) {
+            GameMode.ENGINE -> viewModelScope.launch { runCatching { engine.newGame() } }
+            GameMode.ONLINE -> g.online?.let { OnlineSession.rejoin(it, g.tc) }
+            GameMode.LOCAL -> {}
+        }
+        if (!timeControl.isUnlimited && m.plies.isNotEmpty()) startClock()
+        maybeEngineMove()
+        requestEval()
+        return true
+    }
 
     override fun onCleared() {
         engineJob?.cancel(); clockJob?.cancel(); onlineJob?.cancel()

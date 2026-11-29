@@ -31,8 +31,13 @@ import java.util.concurrent.Executors
  * thread used to freeze the app on every screen change on slower phones.
  */
 object PieceSprites {
-    /** Render resolution in px; displays scale this up or down. */
-    const val RES = 192
+    /** Render resolution in px; matched to the screen by [configure] (a square on a full-width board, +25%). */
+    var RES = 192
+        private set
+
+    fun configure(screenWidthPx: Int) {
+        RES = (screenWidthPx / 8 * 5 / 4).coerceIn(128, 320)
+    }
     val CODES = listOf("wK", "wQ", "wR", "wB", "wN", "wP", "bK", "bQ", "bR", "bB", "bN", "bP")
 
     private val paths = ConcurrentHashMap<String, List<Pair<PieceLayer, Path>>>()

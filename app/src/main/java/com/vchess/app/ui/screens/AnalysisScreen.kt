@@ -27,7 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.FirstPage
-import androidx.compose.material.icons.filled.LastPage
+import androidx.compose.material.icons.automirrored.filled.LastPage
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.CircularProgressIndicator
@@ -84,6 +84,9 @@ fun AnalysisScreen(vm: AnalysisViewModel, gameId: Long, onBack: () -> Unit) {
         if (g == null) { Text("Game not found", color = VColors.TextDim); return@ScreenScaffold }
         Text("${g.white}  vs  ${g.black}", color = VColors.Text, fontWeight = FontWeight.Bold)
         Text("${g.result} • ${g.reason} • ${g.timeControl}", color = VColors.TextDim, fontSize = 12.sp)
+        com.vchess.app.chess.OpeningBook.forGame(vm.model.startFen, vm.model.plies.take(40).map { it.fenAfter })?.let {
+            Text("📖 ${it.display}", color = VColors.Teal, fontSize = 12.sp)
+        }
         Spacer(Modifier.height(8.dp))
 
         val cur = vm.current
@@ -120,7 +123,7 @@ fun AnalysisScreen(vm: AnalysisViewModel, gameId: Long, onBack: () -> Unit) {
             IconButton(onClick = { vm.goTo(-1) }) { Icon(Icons.Filled.FirstPage, "Start", tint = VColors.Text) }
             IconButton(onClick = { vm.goTo(cur - 1) }) { Icon(Icons.Filled.ChevronLeft, "Previous", tint = VColors.Text) }
             IconButton(onClick = { vm.goTo(cur + 1) }) { Icon(Icons.Filled.ChevronRight, "Next", tint = VColors.Text) }
-            IconButton(onClick = { vm.goTo(vm.model.plies.size - 1) }) { Icon(Icons.Filled.LastPage, "End", tint = VColors.Text) }
+            IconButton(onClick = { vm.goTo(vm.model.plies.size - 1) }) { Icon(Icons.AutoMirrored.Filled.LastPage, "End", tint = VColors.Text) }
         }
 
         if (review == null) {

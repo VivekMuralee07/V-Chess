@@ -20,7 +20,7 @@ data class RoomInfo(
 @Serializable
 data class RoomMsg(
     val type: String,           // join, accept, reject, move, resign, draw_offer, draw_accept, draw_decline,
-                                // chat, rematch_offer, rematch_accept, ping, leave, flag
+                                // chat, rematch_offer, rematch_accept, ping, leave, flag, sync_req, sync
     val from: String,
     val name: String = "",
     val uci: String = "",
@@ -31,7 +31,11 @@ data class RoomMsg(
     val tc: TimeControl? = null,
     val text: String = "",
     val guest: String = "",
+    val moves: String = "",     // sync: full move list (UCI, space-separated)
 )
+
+/** Our side of the game, sent to a reconnecting opponent. */
+data class SyncState(val moves: List<String>, val whiteMs: Long, val blackMs: Long)
 
 object Topics {
     private const val ROOT = "vchess/v1"

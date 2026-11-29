@@ -43,35 +43,84 @@ class MqttWsClient(private val url: String, private val clientId: String) {
     val messages: SharedFlow<Message> = _messages
     private val _connected = MutableStateFlow(false)
     val connected: StateFlow<Boolean> = _connected
+    /** Emits after the connection dropped and was re-established (subscriptions already restored). */
+    private val _reconnected = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
+    val reconnected: SharedFlow<Unit> = _reconnected
 
+    private val subscriptions = java.util.concurrent.CopyOnWriteArraySet<String>()
+    @Volatile private var userClosed = false
+    @Volatile private var everConnected = false
+    private var reconnectJob: Job? = null
+
+    /** First connection. Later drops are healed automatically by [scheduleReconnect]. */
     suspend fun connect(timeoutMs: Long = 10_000): Boolean {
+        userClosed = false
+        val ok = openSocket(timeoutMs)
+        if (ok) everConnected = true
+        return ok
+    }
+
+    private suspend fun openSocket(timeoutMs: Long): Boolean {
         val ack = CompletableDeferred<Boolean>()
         connAck = ack
+        buffer = ByteArray(0)
         val req = Request.Builder().url(url).header("Sec-WebSocket-Protocol", "mqtt").build()
-        ws = http.newWebSocket(req, object : WebSocketListener() {
+        val socket = http.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 webSocket.send(connectPacket().toByteString())
             }
             override fun onMessage(webSocket: WebSocket, bytes: ByteString) = onBytes(bytes.toByteArray())
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 Log.w("Mqtt", "failure: ${t.message}")
-                _connected.value = false; connAck?.complete(false)
+                if (webSocket === ws) onDropped()
+                ack.complete(false)
             }
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                _connected.value = false; connAck?.complete(false)
+                if (webSocket === ws) onDropped()
+                ack.complete(false)
             }
         })
+        ws = socket
         val ok = withTimeoutOrNull(timeoutMs) { ack.await() } ?: false
         if (ok) {
             _connected.value = true
+            keepAlive?.cancel()
             keepAlive = scope.launch {
                 while (isActive) { delay(25_000); ws?.send(byteArrayOf(0xC0.toByte(), 0).toByteString()) }
             }
-        } else ws?.cancel()
+            subscriptions.forEach { sendSubscribe(it) }
+        } else socket.cancel()
         return ok
     }
 
+    private fun onDropped() {
+        _connected.value = false
+        keepAlive?.cancel()
+        if (!userClosed && everConnected) scheduleReconnect()
+    }
+
+    /** Reconnects with exponential backoff (1 s .. 30 s) until connected or [disconnect] is called. */
+    fun scheduleReconnect() {
+        if (reconnectJob?.isActive == true || userClosed) return
+        reconnectJob = scope.launch {
+            var wait = 1000L
+            while (isActive && !userClosed && !_connected.value) {
+                delay(wait)
+                if (openSocket(10_000)) { _reconnected.tryEmit(Unit); break }
+                wait = (wait * 2).coerceAtMost(30_000)
+            }
+        }
+    }
+
+    /** Test hook: drop the socket as a network loss would. */
+    internal fun simulateDrop() { ws?.cancel() }
+
     fun subscribe(topic: String) {
+        subscriptions.add(topic)
+        sendSubscribe(topic)
+    }
+
+    private fun sendSubscribe(topic: String) {
         val body = ByteArrayOutputStream()
         val id = packetId++
         body.write(id shr 8); body.write(id and 0xFF)
@@ -87,6 +136,8 @@ class MqttWsClient(private val url: String, private val clientId: String) {
     }
 
     fun disconnect() {
+        userClosed = true
+        reconnectJob?.cancel()
         keepAlive?.cancel()
         ws?.send(byteArrayOf(0xE0.toByte(), 0).toByteString())
         ws?.close(1000, "bye")

@@ -101,7 +101,21 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit, onReview: (Long) -> Unit) 
     var resultDismissed by remember(vm.savedGameId, vm.outcome) { mutableStateOf(false) }
     val v = vm.version
 
-    fun exit() { vm.leaveOnline(); onExit() }
+    var pendingAssist by remember { mutableStateOf<(() -> Unit)?>(null) }
+    fun exit() { if (vm.mode == GameMode.ONLINE) vm.leaveOnline() else vm.persist(); onExit() }
+    // Save when the app goes to the background; heal the online connection when it comes back.
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            when (e) {
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> vm.persist()
+                androidx.lifecycle.Lifecycle.Event.ON_START -> com.vchess.app.online.OnlineSession.ensureConnected()
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
     BackHandler { if (vm.outcome == null && vm.model.plies.isNotEmpty()) confirmLeave = true else exit() }
 
     // 3D card-flip when the board orientation changes
@@ -130,7 +144,18 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit, onReview: (Long) -> Unit) 
                 Column(Modifier.weight(1f)) {
                     Text(when (vm.mode) { GameMode.ENGINE -> "vs ${vm.difficulty.title}"; GameMode.LOCAL -> "Pass & Play"; GameMode.ONLINE -> "Online" },
                         style = MaterialTheme.typography.titleMedium, color = VColors.Text)
-                    Text("${vm.timeControl.format.title} • ${vm.timeControl.label}", color = VColors.Gold, fontSize = 12.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${vm.timeControl.format.title} • ${vm.timeControl.label}", color = VColors.Gold, fontSize = 12.sp)
+                        if (vm.mode == GameMode.ENGINE) {
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (vm.rated) "RATED" else "UNRATED", fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                                color = if (vm.rated) Color(0xFF0AAC23) else VColors.TextDim,
+                                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0x22FFFFFF)).padding(horizontal = 5.dp, vertical = 1.dp))
+                        }
+                    }
+                    v
+                    vm.opening?.let { Text(it.display, color = VColors.Teal, fontSize = 11.sp, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
                 }
                 if (vm.evalAvailable) IconButton(onClick = { vm.toggleEval() }) {
                     Icon(Icons.Filled.Insights, if (vm.showEval) "Hide evaluation bar" else "Show evaluation bar",
@@ -139,17 +164,19 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit, onReview: (Long) -> Unit) 
                 IconButton(onClick = { vm.flipped = !vm.flipped }) { Icon(Icons.Filled.SwapVert, "Flip board", tint = VColors.Text) }
             }
 
+            if (vm.mode == GameMode.ONLINE && vm.outcome == null) ConnectionBanner(vm)
+
             PlayerStrip(if (topColor == PieceColor.WHITE) vm.whiteName else vm.blackName, topColor,
                 if (timed) (if (topColor == PieceColor.WHITE) vm.whiteMs else vm.blackMs) else null,
                 vm.outcome == null && vm.activeColor == topColor, vm.model.capturedBy(topColor),
                 if (topColor == PieceColor.WHITE) material else -material,
                 thinking = vm.engineThinking && vm.activeColor == topColor)
 
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 6.dp, vertical = 4.dp)
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 2.dp, vertical = 4.dp)
                 .graphicsLayer { rotationY = flipRot.value; cameraDistance = 14f * density }) {
                 v
                 // Live Stockfish evaluation bar (engine & local games only)
-                if (vm.showEval && vm.evalAvailable) EvalBar(vm.displayEval, shownFlipped, Modifier.padding(end = 6.dp))
+                if (vm.showEval && vm.evalAvailable) EvalBar(vm.displayEval, shownFlipped, Modifier.padding(end = 3.dp), width = 10.dp, showLabel = false)
                 Box(Modifier.weight(1f)) { ChessBoard(
                     pieces = vm.displayPieces, flipped = shownFlipped, boardTheme = boardTheme, pieceTheme = pieceTheme,
                     selected = vm.selected, legalTargets = if (settings.showLegal) vm.legalTargets else emptyList(),
@@ -175,7 +202,8 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit, onReview: (Long) -> Unit) 
                     StatusLine(vm)
                 }
             }
-            ControlBar(vm, onResign = { confirmResign = true }, onChat = { showChat = true })
+            ControlBar(vm, onResign = { confirmResign = true }, onChat = { showChat = true },
+                onAssist = { action -> if (vm.assistanceCostsRating) pendingAssist = action else action() })
         }
 
         // Promotion picker
@@ -225,8 +253,15 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit, onReview: (Long) -> Unit) 
             confirmButton = { TextButton({ confirmResign = false; vm.resign() }) { Text("Resign", color = VColors.Bad) } },
             dismissButton = { TextButton({ confirmResign = false }) { Text("Keep playing") } })
 
+        pendingAssist?.let { action ->
+            AlertDialog(onDismissRequest = { pendingAssist = null }, title = { Text("Make this game unrated?") },
+                text = { Text("Using a hint or takeback makes this game unrated: it won't change your ${vm.difficulty.title} · ${vm.timeControl.format.title} Elo.") },
+                confirmButton = { TextButton({ pendingAssist = null; action() }) { Text("Continue") } },
+                dismissButton = { TextButton({ pendingAssist = null }) { Text("Keep it rated") } })
+        }
+
         if (confirmLeave) AlertDialog(onDismissRequest = { confirmLeave = false }, title = { Text("Leave the game?") },
-            text = { Text(if (vm.mode == GameMode.ONLINE) "Leaving counts as a resignation." else "The current game will be abandoned.") },
+            text = { Text(if (vm.mode == GameMode.ONLINE) "Leaving counts as a resignation." else "Your game is saved. Resume it any time from the home screen.") },
             confirmButton = { TextButton({ confirmLeave = false; if (vm.mode == GameMode.ONLINE) vm.resign(); exit() }) { Text("Leave", color = VColors.Bad) } },
             dismissButton = { TextButton({ confirmLeave = false }) { Text("Stay") } })
 
@@ -258,6 +293,8 @@ private fun ResultCard(vm: GameViewModel, won: Boolean, onReview: () -> Unit, on
             Text(if (won) "🏆" else if (o.winner == null) "🤝" else "♟", fontSize = 56.sp)
             ShimmerText(vm.resultTitle(), MaterialTheme.typography.headlineMedium.copy(fontSize = 34.sp))
             Text("${o.reason.label} • ${o.resultString}", color = VColors.TextDim)
+            if (vm.mode == GameMode.ENGINE && !vm.rated) Text("Unrated game (hint or takeback used)", color = VColors.TextDim, fontSize = 12.sp,
+                modifier = Modifier.padding(top = 6.dp))
             vm.ratedResult?.let { r ->
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).padding(horizontal = 14.dp, vertical = 6.dp),
@@ -313,15 +350,15 @@ private fun MoveStrip(vm: GameViewModel) {
 }
 
 @Composable
-private fun ControlBar(vm: GameViewModel, onResign: () -> Unit, onChat: () -> Unit) {
+private fun ControlBar(vm: GameViewModel, onResign: () -> Unit, onChat: () -> Unit, onAssist: (() -> Unit) -> Unit) {
     val over = vm.outcome != null
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp).clip(RoundedCornerShape(20.dp))
         .background(Color(0x22FFFFFF)).padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
         CtrlButton(Icons.Filled.ChevronLeft, "Back") { vm.stepBack() }
         CtrlButton(Icons.Filled.ChevronRight, "Forward", enabled = vm.viewPly != null) { vm.stepForward() }
         if (vm.mode != GameMode.ONLINE) {
-            CtrlButton(Icons.Filled.Lightbulb, "Hint", enabled = !over && vm.isMyTurn, tint = VColors.Gold) { vm.requestHint() }
-            CtrlButton(Icons.AutoMirrored.Filled.Undo, "Undo", enabled = !over && vm.model.plies.isNotEmpty()) { vm.takeBack() }
+            CtrlButton(Icons.Filled.Lightbulb, "Hint", enabled = !over && vm.isMyTurn, tint = VColors.Gold) { onAssist { vm.requestHint() } }
+            CtrlButton(Icons.AutoMirrored.Filled.Undo, "Undo", enabled = !over && vm.model.plies.isNotEmpty()) { onAssist { vm.takeBack() } }
         } else CtrlButton(Icons.AutoMirrored.Filled.Chat, "Chat", tint = VColors.Teal) { onChat() }
         CtrlButton(Icons.Filled.Handshake, "Draw", enabled = !over && vm.model.plies.size >= 2) { vm.offerDraw() }
         CtrlButton(Icons.Filled.Flag, "Resign", enabled = !over && vm.model.plies.isNotEmpty(), tint = VColors.Ember) { onResign() }
@@ -415,5 +452,22 @@ private fun MoveRatingChip(vm: GameViewModel) {
                 Text(eval.display, color = VColors.Gold, fontWeight = FontWeight.Black, fontSize = 14.sp)
             }
         }
+    }
+}
+
+/** Online connection status: our own reconnect, or the opponent having dropped. */
+@Composable
+private fun ConnectionBanner(vm: GameViewModel) {
+    val connected by com.vchess.app.online.OnlineSession.connection.collectAsState()
+    val text = when {
+        !connected -> "Connection lost: reconnecting…"
+        vm.opponentDisconnected -> "Opponent disconnected: waiting for them to reconnect…"
+        else -> return
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).clip(RoundedCornerShape(10.dp))
+        .background(Color(0x55E58F2A)).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        com.vchess.app.ui.components.ThinkingDots()
+        Spacer(Modifier.width(8.dp))
+        Text(text, color = VColors.Text, fontSize = 13.sp)
     }
 }
