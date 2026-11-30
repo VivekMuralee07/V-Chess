@@ -86,6 +86,11 @@ object BoardPainter {
                 drawRect(Brush.linearGradient(listOf(b2, lerp(b2, Color.Black, 0.06f)), tl, tl + Offset(sq, sq)), tl, Size(sq, sq))
                 if (theme.grain > 0f) drawGrain(tl, sq, base, theme.grain, rnd, horizontal = (r + f) % 2 == 0)
                 if (theme.marble) drawMarble(tl, sq, rnd, light)
+                when (theme.pattern) {
+                    "felt" -> drawFelt(tl, sq, rnd, light)
+                    "blueprint" -> drawBlueprint(tl, sq)
+                    "slate" -> drawSlate(tl, sq, rnd, light)
+                }
                 // Bevel: light top-left edge, dark bottom-right edge.
                 drawLine(Color.White.copy(alpha = 0.10f), tl, tl + Offset(sq, 0f), strokeWidth = sq * 0.02f)
                 drawLine(Color.White.copy(alpha = 0.07f), tl, tl + Offset(0f, sq), strokeWidth = sq * 0.02f)
@@ -139,5 +144,41 @@ object BoardPainter {
             drawPath(p, (if (light) Color(0xFF9AA0A8) else Color(0xFFDDE2E8)).copy(alpha = 0.18f + rnd.nextFloat() * 0.15f),
                 style = Stroke(width = sq * (0.004f + rnd.nextFloat() * 0.012f)), blendMode = BlendMode.SrcOver)
         }
+    }
+
+    /** Cloth texture: thousands of tiny fibres. */
+    private fun DrawScope.drawFelt(tl: Offset, sq: Float, rnd: Random, light: Boolean) {
+        val n = 260
+        repeat(n) {
+            val p = tl + Offset(rnd.nextFloat() * sq, rnd.nextFloat() * sq)
+            val len = sq * (0.01f + rnd.nextFloat() * 0.025f)
+            val a = rnd.nextFloat() * 6.283f
+            val c = if (rnd.nextBoolean()) Color.White.copy(alpha = if (light) 0.10f else 0.06f) else Color.Black.copy(alpha = 0.10f)
+            drawLine(c, p, p + Offset(kotlin.math.cos(a) * len, kotlin.math.sin(a) * len), strokeWidth = sq * 0.006f)
+        }
+    }
+
+    /** Technical drawing: fine grid plus a bold outline per square. */
+    private fun DrawScope.drawBlueprint(tl: Offset, sq: Float) {
+        val minor = Color.White.copy(alpha = 0.08f)
+        for (i in 1 until 4) {
+            val d = sq * i / 4f
+            drawLine(minor, tl + Offset(d, 0f), tl + Offset(d, sq), strokeWidth = sq * 0.006f)
+            drawLine(minor, tl + Offset(0f, d), tl + Offset(sq, d), strokeWidth = sq * 0.006f)
+        }
+        drawRect(Color.White.copy(alpha = 0.22f), tl, Size(sq, sq), style = Stroke(sq * 0.012f))
+    }
+
+    /** Stone: speckles and a faint vein. */
+    private fun DrawScope.drawSlate(tl: Offset, sq: Float, rnd: Random, light: Boolean) {
+        repeat(120) {
+            val p = tl + Offset(rnd.nextFloat() * sq, rnd.nextFloat() * sq)
+            drawCircle((if (rnd.nextBoolean()) Color.White else Color.Black).copy(alpha = 0.06f + rnd.nextFloat() * 0.06f),
+                radius = sq * (0.003f + rnd.nextFloat() * 0.01f), center = p)
+        }
+        val path = Path(); var x = tl.x; var y = tl.y + rnd.nextFloat() * sq
+        path.moveTo(x, y)
+        while (x < tl.x + sq) { x += sq * 0.1f; y += (rnd.nextFloat() - 0.5f) * sq * 0.12f; path.lineTo(x, y) }
+        drawPath(path, Color.White.copy(alpha = if (light) 0.12f else 0.08f), style = Stroke(sq * 0.008f))
     }
 }

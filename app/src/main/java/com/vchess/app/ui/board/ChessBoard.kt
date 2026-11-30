@@ -14,8 +14,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
@@ -220,32 +220,68 @@ private fun BoardSurface(
     // 16 coordinate labels are redrawn every frame (pulse animation): keep them all cached.
     val textMeasurer = rememberTextMeasurer(cacheSize = 32)
 
-    // Touch handling is attached only when it can do something. A drag detector on a board where
-    // nothing can be dragged still claims the gesture and blocks the parent from scrolling.
-    val tapModifier = if (!interactive) Modifier else Modifier.pointerInput(flipped, sq) {
-        detectTapGestures(onTap = { p -> squareAt(p)?.let { tap(it) } })
-    }
-    val dragModifier = if (draggable == null) Modifier else Modifier.pointerInput(flipped, sq) {
-        detectDragGestures(
-            onDragStart = { p ->
-                val s = squareAt(p)
-                val piece = s?.let { currentPieces[it] }
-                if (s != null && piece != null && piece.color == currentDraggable) {
-                    dragFrom = s; dragPos = p; dStart(s)
+    // ---- user annotations: long-press then drag = arrow, long-press release = square highlight ----
+    var userArrows by remember { mutableStateOf<List<Pair<Int, Int>>>(emptyList()) }
+    var userMarks by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    var annotating by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    LaunchedEffect(piecesKey) { userArrows = emptyList(); userMarks = emptySet() }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+
+    // One gesture handler: tap = select/move, drag = move a piece (only if one can be dragged, otherwise the
+    // gesture is left to the parent so pages still scroll), long-press = annotate. Decorative boards get none.
+    val gestureModifier = if (!interactive) Modifier else Modifier.pointerInput(flipped, sq) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val start = squareAt(down.position) ?: return@awaitEachGesture
+            val piece = currentPieces[start]
+            val canDrag = piece != null && piece.color == currentDraggable
+            var pos = down.position
+            val outcome = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                while (true) {
+                    val ev = awaitPointerEvent()
+                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull "cancel"
+                    if (!ch.pressed) return@withTimeoutOrNull "up"
+                    if ((ch.position - down.position).getDistance() > viewConfiguration.touchSlop) { pos = ch.position; return@withTimeoutOrNull "drag" }
                 }
-            },
-            onDrag = { change, delta -> if (dragFrom != null) { change.consume(); dragPos += delta } },
-            onDragEnd = {
-                val from = dragFrom
-                dragFrom = null
-                val to = squareAt(dragPos)
-                if (from != null && to != null && to != from) drop(from, to)
-            },
-            onDragCancel = { dragFrom = null },
-        )
+                @Suppress("UNREACHABLE_CODE") "cancel"
+            }
+            when (outcome) {
+                "up" -> {
+                    if (userArrows.isNotEmpty() || userMarks.isNotEmpty()) { userArrows = emptyList(); userMarks = emptySet() }
+                    tap(start)
+                }
+                "drag" -> if (canDrag) {
+                    dragFrom = start; dragPos = pos; dStart(start)
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!ch.pressed) break
+                        ch.consume(); dragPos = ch.position
+                    }
+                    val to = squareAt(dragPos)
+                    dragFrom = null
+                    if (to != null && to != start) drop(start, to)
+                }
+                null -> {   // long press: annotate
+                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                    annotating = start to start
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!ch.pressed) break
+                        ch.consume()
+                        squareAt(ch.position)?.let { annotating = start to it }
+                    }
+                    val (a0, b0) = annotating ?: (start to start)
+                    annotating = null
+                    if (a0 == b0) userMarks = if (a0 in userMarks) userMarks - a0 else userMarks + a0
+                    else { val arrow = a0 to b0; userArrows = if (arrow in userArrows) userArrows - arrow else userArrows + arrow }
+                }
+            }
+        }
     }
     Box(
-        Modifier.fillMaxSize().then(tapModifier).then(dragModifier)
+        Modifier.fillMaxSize().then(gestureModifier)
     ) {
         // Board texture + square highlights
         Canvas(Modifier.fillMaxSize()) {
@@ -259,6 +295,7 @@ private fun BoardSurface(
                 listOf(a, b).forEach { drawRect(Color(0x66F6E05E), topLeft(it), Size(sq, sq)) }
             }
             marks.forEach { drawRect(it.color, topLeft(it.index), Size(sq, sq)) }
+            userMarks.forEach { drawRect(Color(0x99E8553E), topLeft(it), Size(sq, sq)) }
             selected?.let {
                 val tl = topLeft(it)
                 drawRect(Color(0x7718D6B0), tl, Size(sq, sq))
@@ -334,8 +371,12 @@ private fun BoardSurface(
         }
 
         // Arrows above pieces
-        if (arrows.isNotEmpty()) Canvas(Modifier.fillMaxSize()) {
+        val liveArrow = annotating?.takeIf { it.first != it.second }
+        if (arrows.isNotEmpty() || userArrows.isNotEmpty() || liveArrow != null) Canvas(Modifier.fillMaxSize()) {
             arrows.forEach { a -> drawArrow(topLeft(a.from) + Offset(sq / 2, sq / 2), topLeft(a.to) + Offset(sq / 2, sq / 2), sq, a.color) }
+            (userArrows + listOfNotNull(liveArrow)).forEach { (f, t) ->
+                drawArrow(topLeft(f) + Offset(sq / 2, sq / 2), topLeft(t) + Offset(sq / 2, sq / 2), sq, Color(0xCCF08A24))
+            }
         }
 
         burst?.let { b -> key(b.key) { Burst(topLeft(b.square) + Offset(sq / 2, sq / 2), sq, b.colors) } }

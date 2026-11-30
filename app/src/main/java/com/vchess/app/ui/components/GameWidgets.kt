@@ -51,22 +51,19 @@ import io.github.alluhemanth.chess.core.piece.PieceType
 @Composable
 fun PlayerStrip(
     name: String, color: PieceColor, clockMs: Long?, active: Boolean, captured: List<PieceType>, materialAdv: Int,
-    thinking: Boolean = false, modifier: Modifier = Modifier,
+    thinking: Boolean = false, modifier: Modifier = Modifier, avatar: (@Composable () -> Unit)? = null,
 ) {
-    val pulse = rememberInfiniteTransition(label = "p")
-    val glow by pulse.animateFloat(0.3f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "g")
     val low = clockMs != null && clockMs < 20_000
     val clockBg by animateColorAsState(when {
-        !active -> Color(0x22FFFFFF); low -> Color(0xFFB3261E); else -> Color(0xFFF3EEE4)
+        !active -> VColors.SurfaceHi; low -> VColors.Bad; else -> VColors.Text
     }, label = "cb")
-    val clockFg = if (active && !low) Color(0xFF15121C) else Color.White
-    Row(modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp))
-            .background(if (color == PieceColor.WHITE) Brush.linearGradient(listOf(Color(0xFFFFF6E0), Color(0xFFCDBB97)))
-                else Brush.linearGradient(listOf(Color(0xFFB8A27E), Color(0xFF6E5B40))))
-            .border(2.dp, if (active) VColors.Gold.copy(alpha = glow) else Color(0x33FFFFFF), RoundedCornerShape(12.dp)),
+    val clockFg = when { !active -> VColors.TextDim; low -> Color.White; else -> VColors.Bg }
+    Row(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).then(if (active) Modifier.border(2.dp, VColors.Accent, CircleShape) else Modifier).padding(if (active) 2.dp else 0.dp),
             contentAlignment = Alignment.Center) {
-            PieceIcon(if (color == PieceColor.WHITE) "wK" else "bK", 32.dp)
+            if (avatar != null) avatar()
+            else Box(Modifier.fillMaxSize().clip(CircleShape).background(if (color == PieceColor.WHITE) Color(0xFFF2F2F2) else Color(0xFF2B2B2B)),
+                contentAlignment = Alignment.Center) { PieceIcon(if (color == PieceColor.WHITE) "wK" else "bK", 26.dp) }
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
@@ -77,15 +74,13 @@ fun PlayerStrip(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val opp = if (color == PieceColor.WHITE) "b" else "w"
-                captured.forEach { PieceIcon(opp + it.symbol(), 16.dp, Modifier.padding(end = 0.dp)) }
+                captured.forEach { PieceIcon(opp + it.symbol(), 16.dp) }
                 if (materialAdv > 0) Text(" +$materialAdv", color = VColors.TextDim, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 if (captured.isEmpty() && materialAdv <= 0) Spacer(Modifier.height(16.dp))
             }
         }
         if (clockMs != null) {
-            Box(Modifier.clip(RoundedCornerShape(10.dp)).background(clockBg)
-                .then(if (active) Modifier.border(1.dp, VColors.Gold.copy(alpha = glow), RoundedCornerShape(10.dp)) else Modifier)
-                .padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Box(Modifier.clip(RoundedCornerShape(8.dp)).background(clockBg).padding(horizontal = 12.dp, vertical = 6.dp)) {
                 Text(formatClock(clockMs), color = clockFg, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 22.sp)
             }
         }
@@ -98,7 +93,7 @@ fun ThinkingDots() {
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         repeat(3) { i ->
             val a by t.animateFloat(0.2f, 1f, infiniteRepeatable(tween(500, delayMillis = i * 160), RepeatMode.Reverse), label = "d$i")
-            Box(Modifier.size(6.dp).clip(CircleShape).background(VColors.Teal.copy(alpha = a)))
+            Box(Modifier.size(6.dp).clip(CircleShape).background(VColors.Accent.copy(alpha = a)))
         }
     }
 }
@@ -113,7 +108,7 @@ fun EvalBar(eval: Eval?, flipped: Boolean, modifier: Modifier = Modifier, width:
             val top = if (!flipped) size.height - whiteH else 0f
             drawRect(Brush.horizontalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFDCD3C2))), Offset(0f, top),
                 androidx.compose.ui.geometry.Size(size.width, whiteH))
-            drawLine(VColors.Gold, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 2f)
+            drawLine(Color(0xFF7C8594), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 2f)
         }
         if (showLabel) Text(eval?.display ?: "", fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, color = if (pct > 0.5f != flipped) Color.Black else Color.White,
             modifier = Modifier.align(if ((pct > 0.5f) != flipped) Alignment.BottomCenter else Alignment.TopCenter).padding(vertical = 3.dp))
@@ -123,7 +118,7 @@ fun EvalBar(eval: Eval?, flipped: Boolean, modifier: Modifier = Modifier, width:
 /** Area chart of the evaluation over the game; tap/drag to jump to a move. */
 @Composable
 fun EvalGraph(evals: List<Eval>, current: Int, modifier: Modifier = Modifier, marks: Map<Int, Color> = emptyMap(), onSelect: (Int) -> Unit = {}) {
-    Canvas(modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF15131C))
+    Canvas(modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(12.dp)).background(VColors.SurfaceHi)
         .then(Modifier.pointerTapToIndex(evals.size, onSelect))) {
         if (evals.size < 2) return@Canvas
         val n = evals.size - 1
@@ -134,15 +129,15 @@ fun EvalGraph(evals: List<Eval>, current: Int, modifier: Modifier = Modifier, ma
             evals.forEachIndexed { i, e -> lineTo(x(i), y(e)) }
             lineTo(size.width, size.height); close()
         }
-        drawRect(Color(0xFF2A2633))
-        drawPath(area, Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFCFC4AE))))
-        drawLine(Color(0x88E9B949), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1.5f)
+        drawRect(Color(0xFF3A3F4A))
+        drawPath(area, Color(0xFFF2F2F2))
+        drawLine(Color(0x887C8594), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1.5f)
         val line = Path().apply { evals.forEachIndexed { i, e -> if (i == 0) moveTo(x(i), y(e)) else lineTo(x(i), y(e)) } }
-        drawPath(line, VColors.Gold, style = Stroke(2.5f))
+        drawPath(line, Color(0xFF9AA1AD), style = Stroke(2f))
         marks.forEach { (i, c) -> if (i in evals.indices) drawCircle(c, 5f, Offset(x(i), y(evals[i]))) }
         if (current in evals.indices) {
-            drawLine(VColors.Teal, Offset(x(current), 0f), Offset(x(current), size.height), 3f)
-            drawCircle(VColors.Teal, 7f, Offset(x(current), y(evals[current])))
+            drawLine(VColors.Accent, Offset(x(current), 0f), Offset(x(current), size.height), 3f)
+            drawCircle(VColors.Accent, 7f, Offset(x(current), y(evals[current])))
         }
     }
 }

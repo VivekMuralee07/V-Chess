@@ -99,6 +99,20 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Online: the opponent has gone quiet (reconnecting); cleared when they are heard again. */
     var opponentDisconnected by mutableStateOf(false); private set
 
+    // ---- pre-moves, move confirmation, analysis panel data ----
+    /** Queued move (from, to) made during the opponent's turn; played as soon as it is legal. */
+    var premove by mutableStateOf<Pair<Int, Int>?>(null); private set
+    var premoveSelected by mutableStateOf<Int?>(null); private set
+    var premoveTargets by mutableStateOf<List<Int>>(emptyList()); private set
+    /** Move waiting for the player's confirmation (when "Confirm moves" is on). */
+    var pendingConfirm by mutableStateOf<String?>(null); private set
+    /** Stockfish's top lines for the live position (Analysis tab). */
+    var topLines by mutableStateOf<List<com.vchess.app.engine.EngineLine>>(emptyList()); private set
+    var topLinesFen by mutableStateOf(""); private set
+    /** Milliseconds spent on each move (index = ply). */
+    val moveTimes = androidx.compose.runtime.mutableStateListOf<Long>()
+    private var turnStartedAt = 0L
+
     private var engineJob: Job? = null
     private var clockJob: Job? = null
     private var onlineJob: Job? = null
@@ -119,7 +133,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val me = color ?: if (Math.random() < 0.5) PieceColor.WHITE else PieceColor.BLACK
         mode = GameMode.ENGINE; difficulty = level; playerColor = me
         val name = Prefs.settings.value.playerName
-        val bot = "${level.emoji} ${level.title} (${level.elo})"
+        val persona = com.vchess.app.ui.components.BotPersonas.of(level.level)
+        val bot = if (level.level == 10) "${level.title} (${level.elo})" else "${persona.name} · ${level.title} (${level.elo})"
         whiteName = if (me == PieceColor.WHITE) name else bot
         blackName = if (me == PieceColor.WHITE) bot else name
         reset(tc, startFen)
@@ -154,6 +169,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         viewPly = null; hintArrow = null; drawOffered = false; rematchOffered = false; engineThinking = false
         hintsUsed = 0; lowTimeWarned.clear(); clockRunning = false; ratedResult = null
         rated = true; opponentDisconnected = false
+        premove = null; premoveSelected = null; premoveTargets = emptyList(); pendingConfirm = null
+        topLines = emptyList(); topLinesFen = ""; moveTimes.clear(); turnStartedAt = System.currentTimeMillis()
         evalJob?.cancel(); evals.clear(); bestMoves.clear()
         bump(); SoundFx.play(Sfx.START)
         requestEval()
@@ -205,8 +222,66 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------- interaction ----------------
 
+    /** Pre-moves: on the opponent's turn the player may queue their next move (engine and online games). */
+    val canPremove: Boolean get() {
+        version
+        val pc = playerColor ?: return false
+        return Prefs.settings.value.premoves && outcome == null && viewPly == null && promotionPending == null &&
+            (mode == GameMode.ENGINE || mode == GameMode.ONLINE) && model.sideToMove != pc
+    }
+
+    /** Colour the player may currently pick up on the board (own pieces on their turn, or for a pre-move). */
+    val draggableColor: PieceColor? get() = when {
+        isMyTurn -> activeColor
+        canPremove -> playerColor
+        else -> null
+    }
+
+    private fun premoveTargetsFor(from: Int): List<Int> {
+        val pc = playerColor ?: return emptyList()
+        // Approximation: our legal moves as if it were our turn now (validated again when it really is).
+        val f = model.fen.split(" ").toMutableList()
+        if (f.size < 4) return emptyList()
+        f[1] = if (pc == PieceColor.WHITE) "w" else "b"; f[3] = "-"
+        return runCatching { ChessModel(f.joinToString(" ")).legalTargets(from).map { sqIndex(it.to) }.distinct() }.getOrDefault(emptyList())
+    }
+
+    private fun premoveTap(index: Int) {
+        val sel = premoveSelected
+        val piece = model.pieceAt(index)
+        when {
+            sel != null && index in premoveTargets -> { premove = sel to index; premoveSelected = null; premoveTargets = emptyList(); SoundFx.haptic() }
+            piece != null && piece.color == playerColor && sel != index -> { premoveSelected = index; premoveTargets = premoveTargetsFor(index); premove = null }
+            else -> clearPremove()
+        }
+    }
+
+    fun clearPremove() { premove = null; premoveSelected = null; premoveTargets = emptyList() }
+
+    private fun tryPremove() {
+        val (from, to) = premove ?: return
+        premove = null
+        if (!isMyTurn) return
+        val moves = model.legalTargets(from).filter { sqIndex(it.to) == to }
+        val m = moves.firstOrNull { it.promotionPieceType == null || it.promotionPieceType == PieceType.QUEEN } ?: return
+        commitMove(m.toUci())
+    }
+
+    fun confirmPending() { val u = pendingConfirm ?: return; pendingConfirm = null; commitMove(u) }
+    fun cancelPending() { pendingConfirm = null; selected = null; legalTargets = emptyList() }
+
+    /** Plays a move, or holds it for confirmation when "Confirm moves" is on. */
+    private fun submit(uci: String) {
+        if (Prefs.settings.value.confirmMoves && mode != GameMode.LOCAL) {
+            pendingConfirm = uci; selected = null; legalTargets = emptyList(); return
+        }
+        commitMove(uci)
+    }
+
     fun onSquareTap(index: Int) {
         if (viewPly != null) { viewPly = null; return }
+        if (pendingConfirm != null) { cancelPending(); return }
+        if (canPremove) { premoveTap(index); return }
         if (!isMyTurn || promotionPending != null) return
         val piece = model.pieceAt(index)
         val sel = selected
@@ -217,12 +292,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onDragStart(index: Int) {
         if (viewPly != null) viewPly = null
+        if (canPremove) { val p = model.pieceAt(index); if (p?.color == playerColor) { premoveSelected = index; premoveTargets = premoveTargetsFor(index) }; return }
         if (!isMyTurn) return
         val piece = model.pieceAt(index) ?: return
         if (piece.color == model.sideToMove) select(index)
     }
 
     fun onDrop(from: Int, to: Int) {
+        if (canPremove) { if (to in premoveTargetsFor(from)) { premove = from to to; premoveSelected = null; premoveTargets = emptyList() }; return }
         if (!isMyTurn) return
         if (model.legalTargets(from).any { sqIndex(it.to) == to }) tryMove(from, to)
         else { if (model.pieceAt(to)?.color != model.sideToMove) { shakeKey++; SoundFx.play(Sfx.ILLEGAL) }; selected = from }
@@ -238,11 +315,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val moves = model.legalTargets(from).filter { sqIndex(it.to) == to }
         if (moves.isEmpty()) return
         if (moves.size > 1 && moves.any { it.promotionPieceType != null }) {
-            if (Prefs.settings.value.autoQueen) commitMove(moves.first { it.promotionPieceType == PieceType.QUEEN }.toUci())
+            if (Prefs.settings.value.autoQueen) submit(moves.first { it.promotionPieceType == PieceType.QUEEN }.toUci())
             else promotionPending = from to to
             return
         }
-        commitMove(moves.first().toUci())
+        submit(moves.first().toUci())
     }
 
     fun choosePromotion(type: PieceType?) {
@@ -250,7 +327,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         promotionPending = null
         if (type == null) { selected = null; legalTargets = emptyList(); return }
         val m = model.legalTargets(from).firstOrNull { sqIndex(it.to) == to && it.promotionPieceType == type } ?: return
-        commitMove(m.toUci())
+        submit(m.toUci())
     }
 
     private fun commitMove(uci: String) {
@@ -262,6 +339,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private fun applyMove(uci: String): Ply? {
         val mover = model.sideToMove
         val ply = model.play(uci) ?: return null
+        val now = System.currentTimeMillis()
+        while (moveTimes.size < model.plies.size - 1) moveTimes.add(0L)
+        moveTimes.add(if (turnStartedAt > 0) now - turnStartedAt else 0L)
+        turnStartedAt = now
         selected = null; legalTargets = emptyList(); hintArrow = null; drawOffered = false
         if (!timeControl.isUnlimited && model.plies.size > 1) {
             if (mover == PieceColor.WHITE) whiteMs += timeControl.incrementSeconds * 1000L
@@ -273,6 +354,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         model.outcome()?.let { finish(it); return ply }
         if (!timeControl.isUnlimited && !clockRunning && model.plies.isNotEmpty()) startClock()
         persist()
+        // The opponent just moved: play a queued pre-move (after a short beat so the reply animates).
+        if (premove != null && playerColor != null && mover != playerColor) viewModelScope.launch { delay(120); tryPremove() }
         return ply
     }
 
@@ -344,10 +427,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         engineJob?.cancel(); engineThinking = false
         if (model.plies.isEmpty()) return
         markUnrated()
+        clearPremove(); pendingConfirm = null
         model.undo()
         if (mode == GameMode.ENGINE && playerColor != null && model.sideToMove != playerColor && model.plies.isNotEmpty()) model.undo()
         if (mode == GameMode.ENGINE && model.sideToMove != playerColor) { bump(); persist(); maybeEngineMove(); return }
         selected = null; legalTargets = emptyList(); hintArrow = null; viewPly = null
+        while (moveTimes.size > model.plies.size) moveTimes.removeAt(moveTimes.lastIndex)
+        turnStartedAt = System.currentTimeMillis()
         bump(); SoundFx.play(Sfx.MOVE)
         persist()
         requestEval()
@@ -388,17 +474,47 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     bestMoves[k] = null
                     continue
                 }
-                val r = attempt { engine.analyse(fen, 12, 1, 350) }?.takeIf { it.lines.isNotEmpty() }
+                val isCurrent = fen == fens.first()
+                val r = attempt { engine.analyse(fen, 12, if (isCurrent) 3 else 1, if (isCurrent) 450 else 350) }?.takeIf { it.lines.isNotEmpty() }
                     ?: attempt { fallback.analyse(fen, 2) } ?: continue
                 ensureActive()
                 evals[k] = r.eval
                 bestMoves[k] = r.bestMove
+                if (isCurrent) { topLines = r.lines.take(3); topLinesFen = fen }
             }
         }
     }
 
     /** Like runCatching, but lets coroutine cancellation propagate. */
     private suspend fun <T> attempt(block: suspend () -> T): T? = try { block() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+
+    /** Live rating of ply [i] (null until both surrounding positions are evaluated). */
+    fun ratingAt(i: Int): MoveClass? {
+        version
+        val ply = model.plies.getOrNull(i) ?: return null
+        val before = evals[key(fenAt(i))] ?: return null
+        val after = evals[key(fenAt(i + 1))] ?: return null
+        return classifyMove(ply.moved.color == PieceColor.WHITE, before, after, bestMoves[key(fenAt(i))] == ply.uci, i)
+    }
+
+    /** Evaluation history for the Analysis tab: one value per position so far (gaps filled forward). */
+    val evalHistory: List<Eval> get() {
+        version
+        val out = mutableListOf<Eval>()
+        for (i in 0..model.plies.size) {
+            val e = evals[key(fenAt(i))] ?: out.lastOrNull() ?: continue
+            out += e
+        }
+        return out
+    }
+
+    /** A principal variation as SAN (first [max] moves). */
+    fun pvToSan(fen: String, pv: List<String>, max: Int = 6): String {
+        val m = runCatching { ChessModel(fen) }.getOrNull() ?: return ""
+        val parts = mutableListOf<String>()
+        for (u in pv.take(max)) { val p = m.play(u) ?: break; parts += p.san }
+        return parts.joinToString(" ")
+    }
 
     /** Index of the position on screen: number of plies played up to it. */
     private val shownIndex: Int get() = viewPly?.plus(1) ?: model.plies.size

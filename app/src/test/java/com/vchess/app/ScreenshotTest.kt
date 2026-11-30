@@ -10,9 +10,7 @@ import com.vchess.app.engine.Difficulty
 import com.vchess.app.game.GameViewModel
 import com.vchess.app.puzzles.PuzzleViewModel
 import com.vchess.app.ui.screens.AnalysisScreen
-import com.vchess.app.ui.screens.EngineSetupScreen
 import com.vchess.app.ui.screens.GameScreen
-import com.vchess.app.ui.screens.HomeScreen
 import com.vchess.app.ui.screens.OnlineScreen
 import com.vchess.app.ui.screens.PuzzleScreen
 import com.vchess.app.ui.screens.SettingsScreen
@@ -38,11 +36,11 @@ class ScreenshotTest {
     private val out = System.getenv("SHOTS_DIR") ?: "build/shots"
     private val app get() = ApplicationProvider.getApplicationContext<VChessApp>()
 
-    private fun shot(name: String, advanceMs: Long = 1500, content: @androidx.compose.runtime.Composable () -> Unit) {
+    private fun shot(name: String, advanceMs: Long = 1500, theme: String = "dark", content: @androidx.compose.runtime.Composable () -> Unit) {
         assumeTrue(System.getenv("SHOTS") != null)
         rule.mainClock.autoAdvance = false
         awaitGraphics()
-        rule.setContent { VChessTheme { content() } }
+        rule.setContent { VChessTheme(theme) { content() } }
         rule.mainClock.advanceTimeBy(advanceMs)
         rule.onRoot().captureRoboImage("$out/$name.png")
     }
@@ -64,11 +62,15 @@ class ScreenshotTest {
 
     @Test fun home() {
         com.vchess.app.data.ActiveGameStore.save(com.vchess.app.data.ActiveGame("ENGINE", com.vchess.app.chess.START_FEN,
-            listOf("e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "d2d3", "f8c5", "c2c3", "d7d6", "b2b4", "c5b6", "a2a4", "a7a6", "e1g1", "e8g8", "b1d2", "h7h6", "h2h3", "c6e7", "f1e1", "e7g6", "d2f1", "c7c6"),
-            420_000, 398_000, com.vchess.app.chess.TimeControl(600, 5), 5, true, "Player", "Intermediate", true, 0, 0L))
-        shot("01_home", 4000) { HomeScreen(nav = {}) }
+            listOf("e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "d2d3", "f8c5"), 420_000, 398_000,
+            com.vchess.app.chess.TimeControl(600, 5), 5, true, "Player", "Vega", true, 0, 0L))
+        com.vchess.app.data.QuickPlay.remember(com.vchess.app.data.QuickConfig("ENGINE", 5, com.vchess.app.chess.TimeControl(600, 5), "white"))
+        com.vchess.app.data.QuickPlay.remember(com.vchess.app.data.QuickConfig("ENGINE", 7, com.vchess.app.chess.TimeControl(180, 2), "random"))
+        shot("01_home", 3000) { com.vchess.app.AppRoot() }
     }
-    @Test fun engineSetup() = shot("02_engine_setup") { EngineSetupScreen(GameViewModel(app), {}, {}) }
+    @Test fun homeLight() = shot("01b_home_light", 3000, theme = "light") { com.vchess.app.AppRoot() }
+    @Test fun profile() = shot("10_profile") { com.vchess.app.ui.screens.ProfileScreen({}, {}) }
+    @Test fun learn() = shot("11_learn", theme = "light") { com.vchess.app.ui.screens.LearnScreen({}, {}) }
     @Test fun game() {
         val vm = GameViewModel(app)
         vm.startLocalGame(TimeControl(300, 3))
@@ -84,6 +86,14 @@ class ScreenshotTest {
         com.vchess.app.chess.OpeningBook.setForTests(com.vchess.app.chess.OpeningBook.load(java.io.File("src/main/assets/openings.tsv").readText()))
         vm.onSquareTap(com.vchess.app.chess.sqFromName("c6"))
         shot("03_game", 2500) { GameScreen(vm, {}, {}) }
+    }
+    @Test @Config(qualifiers = "w891dp-h411dp-xxhdpi") fun gameLandscape() {
+        val vm = GameViewModel(app)
+        vm.startEngineGame(com.vchess.app.engine.Difficulty.of(6), io.github.alluhemanth.chess.core.piece.PieceColor.WHITE, TimeControl(600, 5))
+        listOf("e2e4").forEach { uci -> vm.onSquareTap(com.vchess.app.chess.sqFromName(uci.substring(0, 2))); vm.onSquareTap(com.vchess.app.chess.sqFromName(uci.substring(2, 4))) }
+        val end = System.currentTimeMillis() + 60_000
+        while (vm.model.plies.size < 2 && System.currentTimeMillis() < end) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(25) }
+        shot("03b_game_landscape", 2500, theme = "light") { GameScreen(vm, {}, {}) }
     }
     @Test fun tutorial() = shot("04_tutorial") { TutorialScreen {} }
     @Test fun puzzles() = shot("05_puzzles", 3000) { PuzzleScreen(PuzzleViewModel(app)) {} }

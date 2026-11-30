@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
@@ -78,8 +79,29 @@ object PieceSprites {
         }
     }
 
+    @Volatile private var assets: android.content.res.AssetManager? = null
+    /** Needed for the SVG piece sets stored in assets. */
+    fun attach(context: android.content.Context) { assets = context.applicationContext.assets }
+
+    /** Renders an SVG piece set (Chessnut, Merida, Fantasy) via AndroidSVG, with the same contact shadow. */
+    private fun renderSvg(code: String, sizePx: Int, set: String, shadow: Boolean): ImageBitmap {
+        val am = assets ?: error("PieceSprites.attach() not called")
+        val svg = com.caverock.androidsvg.SVG.getFromAsset(am, "pieces/$set/$code.svg")
+        val bmp = android.graphics.Bitmap.createBitmap(sizePx, sizePx, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        if (shadow) {
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            paint.shader = android.graphics.RadialGradient(sizePx / 2f, sizePx * 0.89f, sizePx * 0.34f,
+                intArrayOf(0x66000000, 0x00000000), null, android.graphics.Shader.TileMode.CLAMP)
+            c.drawOval(sizePx * 0.17f, sizePx * 0.82f, sizePx * 0.83f, sizePx * 0.95f, paint)
+        }
+        svg.renderToCanvas(c, android.graphics.RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat()))
+        return bmp.asImageBitmap()
+    }
+
     /** Synchronous render (used by the background worker and by tests). */
     fun render(code: String, sizePx: Int, theme: PieceTheme, shadow: Boolean = true): ImageBitmap {
+        theme.assetSet?.let { return renderSvg(code, sizePx, it, shadow) }
         run {
             val bmp = ImageBitmap(sizePx, sizePx)
             CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bmp), Size(sizePx.toFloat(), sizePx.toFloat())) {

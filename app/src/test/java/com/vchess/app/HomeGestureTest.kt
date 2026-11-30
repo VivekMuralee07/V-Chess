@@ -14,33 +14,34 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Home-screen gestures on a typical phone-sized screen (content taller than the screen). */
+/** The decorative "game of the day" board must not swallow swipes: the Play tab still scrolls. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w393dp-h780dp-xxhdpi", application = VChessApp::class)
+@Config(qualifiers = "w393dp-h760dp-xxhdpi", application = VChessApp::class)
 class HomeGestureTest {
     @get:Rule val rule = createComposeRule()
     private fun frames(ms: Long = 1000) = rule.mainClock.advanceTimeBy(ms)
-    private fun start() {
-        rule.mainClock.autoAdvance = false
-        rule.setContent { VChessTheme { AppRoot() } }
-        frames(2000)
-    }
+    private fun top(text: String) = rule.onAllNodesWithText(text)[0].fetchSemanticsNode().positionInRoot.y
 
-    /** v1.0.0 bug: the decorative hero board consumed swipes, so the home screen would not scroll. */
-    @Test fun swipeOnHeroBoardScrollsHome() {
-        start()
-        val before = rule.onAllNodesWithText("Play vs Computer")[0].fetchSemanticsNode().boundsInRoot.top
-        // Swipe up starting on the hero board (it sits just above the caption).
-        val caption = rule.onAllNodesWithText("Paris Opera", substring = true)[0].fetchSemanticsNode().boundsInRoot
+    @Test fun swipeOnDecorativeBoardScrolls() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent { VChessTheme("dark") { AppRoot() } }
+        frames(2000)
+        val rootH = rule.onRoot().fetchSemanticsNode().boundsInRoot.height
+        // Reveal the game-of-the-day card first (swipe on plain content).
+        rule.onRoot().performTouchInput { val x = width / 2f; val y = height * 0.6f; down(Offset(x, y)); repeat(8) { moveTo(Offset(x, y - (it + 1) * 50f)); advanceEventTime(16) }; up() }
+        frames(1500)
+        val caption = rule.onAllNodesWithText("The Opera Game")[0].fetchSemanticsNode().boundsInRoot
+        assertTrue("game of the day not visible (top=${caption.top}, root=$rootH)", caption.top < rootH - 50)
+        val before = top("Play vs Computer")
+        // Now swipe DOWN starting ON the decorative board (left of the caption); the page should scroll back up.
         rule.onRoot().performTouchInput {
-            val x = width / 2f; val y = caption.top - 200f
-            down(Offset(x, y)); repeat(10) { i -> moveTo(Offset(x, y - (i + 1) * 60f)); advanceEventTime(16) }; up()
+            val x = 60f * density; val y = caption.center.y
+            down(Offset(x, y)); repeat(8) { moveTo(Offset(x, y + (it + 1) * 40f)); advanceEventTime(16) }; up()
         }
         frames(1500)
-        val after = rule.onAllNodesWithText("Play vs Computer")[0].fetchSemanticsNode().boundsInRoot.top
-        println("SWIPE card top before=$before after=$after")
-        assertTrue("home did not scroll when swiping on the hero board (before=$before after=$after)", after < before - 100f)
+        val after = top("Play vs Computer")
+        println("SWIPE before=$before after=$after")
+        assertTrue("page did not scroll when swiping on the decorative board (before=$before after=$after)", after > before + 20f)
     }
-
 }

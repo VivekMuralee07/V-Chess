@@ -12,6 +12,8 @@ data class BoardTheme(
     val marble: Boolean = false,
     val coordLight: Color = dark,
     val coordDark: Color = light,
+    /** Surface pattern drawn on top of the base colours: "" (none), felt, blueprint or slate. */
+    val pattern: String = "",
 )
 
 object BoardThemes {
@@ -30,16 +32,28 @@ object BoardThemes {
             listOf(Color(0xFF2E3B22), Color(0xFF151C10), Color(0xFF3C4C2C)), 0f),
         BoardTheme("midnight", "Midnight Neon", Color(0xFF9FA8DA), Color(0xFF3949AB),
             listOf(Color(0xFF1A1F4A), Color(0xFF0A0C1F), Color(0xFF283070)), 0.2f),
+        BoardTheme("felt", "Club Felt", Color(0xFFE4DCC3), Color(0xFF3F7D55),
+            listOf(Color(0xFF243A2C), Color(0xFF131F17), Color(0xFF2E4A37)), 0f, pattern = "felt"),
+        BoardTheme("blueprint", "Blueprint", Color(0xFF3A6BAE), Color(0xFF244B85),
+            listOf(Color(0xFF173360), Color(0xFF0C1C38), Color(0xFF1D3D72)), 0f, pattern = "blueprint",
+            coordLight = Color(0xFFDCE8FF), coordDark = Color(0xFFDCE8FF)),
+        BoardTheme("slate", "Slate Stone", Color(0xFFB7BDC6), Color(0xFF5B6371),
+            listOf(Color(0xFF2E333B), Color(0xFF181B20), Color(0xFF3A4049)), 0f, pattern = "slate"),
     )
     fun of(id: String) = all.firstOrNull { it.id == id } ?: all.first()
 }
 
 data class PieceTheme(val id: String, val name: String,
                       val lightTop: Color, val lightBottom: Color, val darkTop: Color, val darkBottom: Color,
-                      val outline: Color, val highlight: Color, val lightOutline: Color = outline)
+                      val outline: Color, val highlight: Color, val lightOutline: Color = outline,
+                      /** When set, pieces come from assets/pieces/<assetSet>/<code>.svg instead of the shaded Cburnett paths. */
+                      val assetSet: String? = null)
 
 object PieceThemes {
     val all = listOf(
+        PieceTheme("chessnut", "Chessnut", Color.White, Color.White, Color.Black, Color.Black, Color.Black, Color.White, assetSet = "chessnut"),
+        PieceTheme("merida", "Merida", Color.White, Color.White, Color.Black, Color.Black, Color.Black, Color.White, assetSet = "merida"),
+        PieceTheme("fantasy", "Fantasy", Color.White, Color.White, Color.Black, Color.Black, Color.Black, Color.White, assetSet = "fantasy"),
         PieceTheme("classic", "Ivory & Ebony", Color(0xFFFFFDF5), Color(0xFFD9C7A5), Color(0xFF505050), Color(0xFF0E0E0E),
             Color(0xFF151515), Color(0xFFECECEC)),
         PieceTheme("royal", "Gold & Onyx", Color(0xFFFFF1B8), Color(0xFFD9A52E), Color(0xFF3C3550), Color(0xFF0D0A16),

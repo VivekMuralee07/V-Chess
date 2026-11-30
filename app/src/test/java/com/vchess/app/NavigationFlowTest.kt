@@ -13,11 +13,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Drives the real navigation graph (AppRoot) the way a user does: tap each home option, then Back. */
+/** Drives the real navigation (AppRoot): every bottom tab, the Play tab's entries, and starting a game. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-// Tall screen so every option is on-screen without scrolling (scroll actions wait for idle,
-// which never comes with the app's endless background animations and a paused clock).
+// Tall screen so everything is on-screen without scrolling (scroll actions wait for idle).
 @Config(qualifiers = "w411dp-h2600dp-xxhdpi", application = VChessApp::class)
 class NavigationFlowTest {
     @get:Rule val rule = createComposeRule()
@@ -25,33 +24,33 @@ class NavigationFlowTest {
     private fun frames(ms: Long = 1000) = rule.mainClock.advanceTimeBy(ms)
     private fun has(text: String) = rule.onAllNodesWithText(text, substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()
     private fun tap(text: String) { println("TAP $text"); rule.onAllNodesWithText(text)[0].performClick(); frames() }
+    private fun tab(label: String) { println("TAB $label"); rule.onAllNodesWithContentDescription(label, useUnmergedTree = true)[0].performClick(); frames() }
     private fun back() { rule.onAllNodesWithContentDescription("Back")[0].performClick(); frames() }
 
     private fun start() {
         rule.mainClock.autoAdvance = false
-        rule.setContent { VChessTheme { AppRoot() } }
+        rule.setContent { VChessTheme("dark") { AppRoot() } }
         frames(2000)
-        assertTrue("home not shown", has("Play vs Computer"))
+        assertTrue("Play tab not shown", has("Play vs Computer"))
     }
 
-    @Test fun everyHomeOptionOpens() {
+    @Test fun bottomTabsAndPlayEntries() {
         start()
-        val cases = listOf("Play vs Computer" to "Difficulty", "Play Online" to "Join a room", "Pass & Play" to "Two players on one device",
-            "Puzzles" to "Streak", "Review & Analyze" to "Analyze a PGN", "Learn the Rules" to "Welcome to Chess")
-        for ((card, expect) in cases) {
-            tap(card)
-            assertTrue("Tapping '$card' did not show '$expect'", has(expect))
-            println("  OK -> $expect")
-            back()
-            assertTrue("Back from '$card' did not return home", has("Play vs Computer"))
+        listOf("Puzzles" to "Streak", "Stats" to "Statistics", "Learn" to "How to play", "Profile" to "Appearance", "Play" to "Play vs Computer").forEach { (t, expect) ->
+            tab(t); assertTrue("tab $t did not show '$expect'", has(expect)); println("  OK -> $expect")
         }
+        tap("Play Online"); assertTrue(has("Join a room")); back(); assertTrue(has("Play vs Computer"))
+        tap("Review games"); assertTrue(has("Analyze a PGN")); back(); assertTrue(has("Play vs Computer"))
+        tab("Learn"); tap("The King"); assertTrue(has("moves one square in any direction")); back(); assertTrue(has("How to play"))
     }
 
-    @Test fun startEngineGame() {
+    @Test fun startEngineGameFromSetupSheet() {
         start()
         tap("Play vs Computer")
-        tap("Start Game")
+        assertTrue("setup sheet not shown", has("Start game"))
+        tap("Start game")
         frames(3000)
         assertTrue("game screen did not open", has("Resign"))
+        assertTrue("Moves/Analysis/Info panel missing", has("Analysis") && has("Info"))
     }
 }

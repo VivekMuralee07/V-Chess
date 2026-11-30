@@ -59,8 +59,8 @@ object ChartColors {
     val win = Color(0xFF0AAC23)
     val draw = Color(0xFF9C9C9C)
     val loss = Color(0xFFDC3C3D)
-    val grid = Color(0x22FFFFFF)
-    val axisText = Color(0xFF9C9C9C)
+    val grid: Color get() = VColors.Outline
+    val axisText: Color get() = VColors.TextDim
 }
 
 /** One line on the rating chart: (x = game number, y = rating) points plus per-point notes for the tooltip. */
@@ -149,7 +149,7 @@ fun RatingLineChart(series: List<RatingSeries>, modifier: Modifier = Modifier, h
 
         // Crosshair + tooltip
         hoverX?.let { hx ->
-            drawLine(Color(0x88FFFFFF), Offset(x(hx), top), Offset(x(hx), bottom), 1.dp.toPx())
+            drawLine(VColors.TextDim, Offset(x(hx), top), Offset(x(hx), bottom), 1.dp.toPx())
             val lines = series.mapNotNull { s ->
                 val idx = s.points.indexOfLast { it.first <= hx }.takeIf { it >= 0 } ?: return@mapNotNull null
                 val (g, r) = s.points[idx]
@@ -161,7 +161,8 @@ fun RatingLineChart(series: List<RatingSeries>, modifier: Modifier = Modifier, h
                 val txt = tm.measure("Game #$hx\n" + lines.joinToString("\n"), TextStyle(color = VColors.Text, fontSize = 11.sp))
                 val pad = 6.dp.toPx()
                 val bx = (x(hx) + 8.dp.toPx()).let { if (it + txt.size.width + pad * 2 > size.width) x(hx) - txt.size.width - pad * 2 - 8.dp.toPx() else it }
-                drawRoundRect(Color(0xF0221E2C), Offset(bx, top), Size(txt.size.width + pad * 2, txt.size.height + pad * 2), CornerRadius(8.dp.toPx()))
+                drawRoundRect(VColors.SurfaceHi, Offset(bx, top), Size(txt.size.width + pad * 2, txt.size.height + pad * 2), CornerRadius(8.dp.toPx()))
+                drawRoundRect(VColors.Outline, Offset(bx, top), Size(txt.size.width + pad * 2, txt.size.height + pad * 2), CornerRadius(8.dp.toPx()), style = Stroke(1.dp.toPx()))
                 drawText(txt, topLeft = Offset(bx + pad, top + pad))
             }
         }
@@ -186,7 +187,7 @@ fun ResultDonut(wins: Int, draws: Int, losses: Int, modifier: Modifier = Modifie
             val arcSize = Size(this.size.width - stroke, this.size.height - stroke)
             var start = -90f
             val gap = if (listOf(wins, draws, losses).count { it > 0 } > 1) 2.5f else 0f
-            drawArc(Color(0x22FFFFFF), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+            drawArc(VColors.SurfaceHi, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
             listOf(wins to ChartColors.win, draws to ChartColors.draw, losses to ChartColors.loss).forEach { (n, c) ->
                 if (n == 0) return@forEach
                 val a = 360f * n / total * sweep.value

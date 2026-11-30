@@ -31,6 +31,7 @@ class VChessApp : Application() {
         val shortSide = minOf(dm.widthPixels, dm.heightPixels)
         BoardPainter.configure(shortSide)
         PieceSprites.configure(shortSide)
+        PieceSprites.attach(this)
         BoardPainter.prepare(BoardThemes.of(s.boardTheme))
         val pieces = PieceThemes.of(s.pieceTheme)
         PieceSprites.prepare(pieces, shadow = true)

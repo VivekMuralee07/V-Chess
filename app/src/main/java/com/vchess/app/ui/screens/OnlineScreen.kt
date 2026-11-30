@@ -160,7 +160,7 @@ fun OnlineScreen(onBack: () -> Unit, onGameStart: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
                 TimeControlPicker(tc, { tc = it }, allowUnlimited = false)
                 Spacer(Modifier.height(16.dp))
-                GlowButton("Create Room", Modifier.fillMaxWidth(), brush = VColors.tealBrush) {
+                GlowButton("Create room", Modifier.fillMaxWidth()) {
                     error = null; saveName(); OnlineSession.host(tc, color, public)
                 }
             }
@@ -197,10 +197,10 @@ private fun WaitingCard(code: String, public: Boolean, tc: TimeControl, onCopy: 
             Text("${tc.format.title} ${tc.label} • ${if (public) "Public" else "Private"} room", color = VColors.TextDim, fontSize = 12.sp)
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                IconButton(onClick = onCopy, Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x22FFFFFF))) {
+                IconButton(onClick = onCopy, Modifier.clip(RoundedCornerShape(12.dp)).background(VColors.SurfaceHi)) {
                     Icon(Icons.Filled.ContentCopy, "Copy code", tint = VColors.Text)
                 }
-                IconButton(onClick = onShare, Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x22FFFFFF))) {
+                IconButton(onClick = onShare, Modifier.clip(RoundedCornerShape(12.dp)).background(VColors.SurfaceHi)) {
                     Icon(Icons.Filled.Share, "Share code", tint = VColors.Text)
                 }
             }

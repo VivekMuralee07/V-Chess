@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,6 +75,7 @@ fun AnalysisScreen(vm: AnalysisViewModel, gameId: Long, onBack: () -> Unit) {
     val g = vm.game
     val review = vm.review
     val context = LocalContext.current
+    var reviewTab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     ScreenScaffold("Game Review", onBack, actions = {
         IconButton(onClick = { vm.flipped = !vm.flipped }) { Icon(Icons.Filled.SwapVert, "Flip", tint = VColors.Text) }
         IconButton(onClick = {
@@ -158,6 +160,19 @@ fun AnalysisScreen(vm: AnalysisViewModel, gameId: Long, onBack: () -> Unit) {
             }
         }
 
+        // ---- tabs: Overview / Moves / Coach (board and navigation stay above) ----
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(VColors.SurfaceHi).padding(3.dp)) {
+            listOf("Overview", "Moves", "Coach").forEachIndexed { i, t ->
+                val sel = i == reviewTab
+                Box(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(if (sel) VColors.Surface else Color.Transparent)
+                    .clickable { reviewTab = i }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
+                    Text(t, color = if (sel) VColors.Text else VColors.TextDim, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
+                }
+            }
+        }
+        when (reviewTab) {
+        0 -> {
         SectionTitle("Evaluation")
         val marksG = review.moves.filter { it.classification in setOf(MoveClass.BLUNDER, MoveClass.MISTAKE, MoveClass.BRILLIANT, MoveClass.MISSED_WIN) }
             .associate { it.index + 1 to Color(it.classification.color) }
@@ -185,7 +200,26 @@ fun AnalysisScreen(vm: AnalysisViewModel, gameId: Long, onBack: () -> Unit) {
             }
         }
 
-        SectionTitle("AI Coach")
+        }
+        1 -> {
+        Spacer(Modifier.height(12.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            review.moves.forEach { m ->
+                val sel = m.index == cur
+                Row(Modifier.clip(RoundedCornerShape(8.dp)).background(if (sel) VColors.AccentSoft else VColors.SurfaceHi)
+                    .clickable { vm.goTo(m.index) }.padding(horizontal = 7.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (m.ply.moved.color == PieceColor.WHITE) Text("${m.index / 2 + 1}. ", color = if (sel) VColors.Accent else VColors.TextDim, fontSize = 12.sp)
+                    Text(m.ply.san, color = if (sel) VColors.Accent else VColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    if (m.classification.ordinal >= MoveClass.INACCURACY.ordinal || m.classification == MoveClass.BRILLIANT || m.classification == MoveClass.GREAT)
+                        Box(Modifier.padding(start = 4.dp).size(16.dp).clip(CircleShape).background(Color(m.classification.color)), contentAlignment = Alignment.Center) {
+                            Text(m.classification.symbol, color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                        }
+                }
+            }
+        }
+        }
+        else -> {
+        Spacer(Modifier.height(12.dp))
         GlassCard(Modifier.fillMaxWidth(), glow = VColors.violetBrush) {
             Column(Modifier.padding(16.dp)) {
                 when {
@@ -199,7 +233,7 @@ fun AnalysisScreen(vm: AnalysisViewModel, gameId: Long, onBack: () -> Unit) {
                         Text("Get a personalised, plain-English breakdown of your game: key moments, mistakes, and what to practise.",
                             color = VColors.TextDim, fontSize = 13.sp)
                         Spacer(Modifier.height(12.dp))
-                        GlowButton("✨  Get AI Review", Modifier.fillMaxWidth(), brush = VColors.violetBrush, textColor = Color.White) { vm.askCoach() }
+                        GlowButton("Get AI review", Modifier.fillMaxWidth(), brush = VColors.violetBrush, textColor = Color.White) { vm.askCoach() }
                         if (settings.claudeApiKey.isBlank()) Text("Using the offline coach. Add a Claude API key in Settings for deeper insights.",
                             color = VColors.TextDim, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                     }
@@ -207,20 +241,7 @@ fun AnalysisScreen(vm: AnalysisViewModel, gameId: Long, onBack: () -> Unit) {
             }
         }
 
-        SectionTitle("Moves")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            review.moves.forEach { m ->
-                val sel = m.index == cur
-                Row(Modifier.clip(RoundedCornerShape(8.dp)).background(if (sel) VColors.Gold else Color(0x18FFFFFF))
-                    .clickable { vm.goTo(m.index) }.padding(horizontal = 7.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (m.ply.moved.color == PieceColor.WHITE) Text("${m.index / 2 + 1}. ", color = if (sel) Color(0xFF231800) else VColors.TextDim, fontSize = 12.sp)
-                    Text(m.ply.san, color = if (sel) Color(0xFF231800) else VColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                    if (m.classification.ordinal >= MoveClass.INACCURACY.ordinal || m.classification == MoveClass.BRILLIANT || m.classification == MoveClass.GREAT)
-                        Box(Modifier.padding(start = 4.dp).size(16.dp).clip(CircleShape).background(Color(m.classification.color)), contentAlignment = Alignment.Center) {
-                            Text(m.classification.symbol, color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
-                        }
-                }
-            }
+        }
         }
         BottomSpacer()
     }
