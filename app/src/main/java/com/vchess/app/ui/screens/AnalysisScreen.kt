@@ -263,7 +263,7 @@ private fun AccuracyCard(name: String, acc: Double, elo: Int, white: Boolean, mo
 }
 
 @Composable
-private fun CoachText(text: String) {
+internal fun CoachText(text: String) {
     Column {
         text.lines().forEach { raw ->
             val line = raw.trim()

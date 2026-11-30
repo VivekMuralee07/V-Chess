@@ -95,6 +95,27 @@ class ScreenshotTest {
         while (vm.model.plies.size < 2 && System.currentTimeMillis() < end) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(25) }
         shot("03b_game_landscape", 2500, theme = "light") { GameScreen(vm, {}, {}) }
     }
+    private fun loadOpenings() {
+        val tsv = java.io.File("src/main/assets/openings.tsv").readText()
+        com.vchess.app.chess.OpeningBook.setForTests(com.vchess.app.chess.OpeningBook.load(tsv))
+        com.vchess.app.chess.OpeningLibrary.setForTests(com.vchess.app.chess.OpeningLibrary.parse(java.io.File("src/main/assets/openings_explained.json").readText()),
+            com.vchess.app.chess.OpeningBook.parseLines(tsv))
+    }
+    private fun idle(ms: Long) { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { org.robolectric.shadows.ShadowLooper.idleMainLooper(50, java.util.concurrent.TimeUnit.MILLISECONDS); Thread.sleep(10) } }
+    @Test fun openingsTab() { loadOpenings(); shot("12_openings", 2500) { com.vchess.app.ui.screens.OpeningsScreen {} } }
+    @Test fun openingStudy() {
+        loadOpenings()
+        val vm = com.vchess.app.openings.OpeningStudyViewModel(app)
+        vm.load("g:sicilian-najdorf"); vm.toEnd(); vm.flipped = true; idle(5000)
+        shot("13_opening_study", 2500) { com.vchess.app.ui.screens.OpeningStudyScreen(vm, "g:sicilian-najdorf", {}, {}) }
+    }
+    @Test fun openingPractice() {
+        loadOpenings()
+        val vm = com.vchess.app.openings.OpeningStudyViewModel(app)
+        vm.load("g:italian-giuoco-piano"); vm.switchMode(com.vchess.app.openings.StudyMode.PRACTICE); idle(1500)
+        vm.onSquareTap(com.vchess.app.chess.sqFromName("e2")); vm.onSquareTap(com.vchess.app.chess.sqFromName("e4")); idle(1500)
+        shot("14_opening_practice", 1500, theme = "light") { com.vchess.app.ui.screens.OpeningStudyScreen(vm, "g:italian-giuoco-piano", {}, {}) }
+    }
     @Test fun tutorial() = shot("04_tutorial") { TutorialScreen {} }
     @Test fun puzzles() = shot("05_puzzles", 3000) { PuzzleScreen(PuzzleViewModel(app)) {} }
     @Test fun online() = shot("06_online") { OnlineScreen({}, {}) }

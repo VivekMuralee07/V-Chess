@@ -177,7 +177,9 @@ fun SettingsScreen(onBack: () -> Unit) {
         Text("""• Chess rules: chess-core-kmp by alluhemanth (MIT)
 • Engine: Stockfish 17.1 (GPL-3.0) via the JNI bridge from BenjyRead/JNI-Stockfish (GPL-3.0)
 • Pieces: Cburnett (GPLv2+), Chessnut by Alexis Luengas (Apache 2.0), Merida by Armando Hernandez Marroquin (GPLv2+), Fantasy by Maurizio Monge (MIT); SVG rendering by AndroidSVG (Apache 2.0)
-• Opening names: Lichess chess-openings (CC0)
+• Opening names & explorer lines: Lichess chess-openings (CC0)
+• Najdorf, Evans Gambit & London System descriptions: Atlas Chess, Chess-Openings-Database-Explained (MIT)
+• Other opening guides: written for V-Chess
 • Puzzles: Lichess open database (CC0)
 • AI coaching: Claude by Anthropic""", color = VColors.TextDim, fontSize = 12.sp)
         BottomSpacer()

@@ -36,7 +36,7 @@ class NavigationFlowTest {
 
     @Test fun bottomTabsAndPlayEntries() {
         start()
-        listOf("Puzzles" to "Streak", "Stats" to "Statistics", "Learn" to "How to play", "Profile" to "Appearance", "Play" to "Play vs Computer").forEach { (t, expect) ->
+        listOf("Puzzles" to "Streak", "Openings" to "Explained guides", "Stats" to "Statistics", "Learn" to "How to play", "Profile" to "Appearance", "Play" to "Play vs Computer").forEach { (t, expect) ->
             tab(t); assertTrue("tab $t did not show '$expect'", has(expect)); println("  OK -> $expect")
         }
         tap("Play Online"); assertTrue(has("Join a room")); back(); assertTrue(has("Play vs Computer"))

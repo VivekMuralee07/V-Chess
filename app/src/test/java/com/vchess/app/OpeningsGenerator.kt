@@ -7,7 +7,7 @@ import java.io.File
 
 /**
  * Regenerates app/src/main/assets/openings.tsv from the Lichess chess-openings dataset (CC0).
- * Run with OPENINGS_SRC=<dir containing a.tsv..e.tsv>. Output columns: positionKey, eco, name, plies.
+ * Run with OPENINGS_SRC=<dir containing a.tsv..e.tsv>. Output columns: positionKey, eco, name, plies, uci moves (space separated).
  */
 class OpeningsGenerator {
     @Test fun generate() {
@@ -21,7 +21,7 @@ class OpeningsGenerator {
                 val uci = ChessModel.sanListToUci(sans)
                 if (uci == null) { bad++; return@forEach }
                 val m = ChessModel(); uci.forEach { m.play(it) }
-                out.append(ChessModel.positionKey(m.fen)).append('\t').append(eco).append('\t').append(name).append('\t').append(uci.size).append('\n')
+                out.append(ChessModel.positionKey(m.fen)).append('\t').append(eco).append('\t').append(name).append('\t').append(uci.size).append('\t').append(uci.joinToString(" ")).append('\n')
                 ok++
             }
         }
