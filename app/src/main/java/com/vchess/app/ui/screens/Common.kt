@@ -44,15 +44,15 @@ import com.vchess.app.ui.components.AnimatedBackground
 import com.vchess.app.ui.theme.VColors
 
 @Composable
-fun ScreenScaffold(title: String, onBack: () -> Unit, scroll: Boolean = true, actions: @Composable () -> Unit = {},
+fun ScreenScaffold(title: String, onBack: (() -> Unit)?, scroll: Boolean = true, actions: @Composable () -> Unit = {},
                    content: @Composable ColumnScope.() -> Unit) {
     AnimatedBackground(pieces = false) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.clip(CircleShape).background(Color(0x22FFFFFF))) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = VColors.Text)
-                }
-                Spacer(Modifier.width(12.dp))
+                } else Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(4.dp))
                 Text(title, style = MaterialTheme.typography.headlineMedium, color = VColors.Text, modifier = Modifier.weight(1f))
                 actions()
             }
@@ -64,19 +64,19 @@ fun ScreenScaffold(title: String, onBack: () -> Unit, scroll: Boolean = true, ac
 
 @Composable
 fun SectionTitle(text: String) {
-    Text(text.uppercase(), color = VColors.Gold, fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
+    Text(text, color = VColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(top = 20.dp, bottom = 10.dp))
 }
 
 @Composable
 fun Chip(text: String, selected: Boolean, modifier: Modifier = Modifier, sub: String? = null, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (selected) VColors.Gold else Color(0x1FFFFFFF), label = "chip")
-    Box(modifier.clip(RoundedCornerShape(14.dp)).background(bg)
-        .border(1.dp, if (selected) VColors.GoldLight else Color(0x22FFFFFF), RoundedCornerShape(14.dp))
+    val bg by animateColorAsState(if (selected) VColors.AccentSoft else VColors.SurfaceHi, label = "chip")
+    Box(modifier.clip(RoundedCornerShape(10.dp)).background(bg)
+        .border(1.5.dp, if (selected) VColors.Accent else VColors.Outline, RoundedCornerShape(10.dp))
         .clickable { onClick() }.padding(horizontal = 14.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text, color = if (selected) Color(0xFF231800) else VColors.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            sub?.let { Text(it, color = if (selected) Color(0xAA231800) else VColors.TextDim, fontSize = 10.sp) }
+            Text(text, color = if (selected) VColors.Accent else VColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            sub?.let { Text(it, color = VColors.TextDim, fontSize = 10.sp) }
         }
     }
 }
@@ -109,8 +109,8 @@ fun ColorPicker(selected: String, onSelect: (String) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         listOf("white" to "wK", "random" to "", "black" to "bK").forEach { (id, code) ->
             Box(Modifier.weight(1f).height(76.dp).clip(RoundedCornerShape(18.dp))
-                .background(if (selected == id) VColors.Gold.copy(alpha = 0.3f) else Color(0x1FFFFFFF))
-                .border(2.dp, if (selected == id) VColors.Gold else Color(0x22FFFFFF), RoundedCornerShape(18.dp))
+                .background(if (selected == id) VColors.AccentSoft else VColors.SurfaceHi)
+                .border(1.5.dp, if (selected == id) VColors.Accent else VColors.Outline, RoundedCornerShape(18.dp))
                 .clickable { onSelect(id) }, contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (code.isNotEmpty()) com.vchess.app.ui.components.PieceIcon(code, 40.dp)

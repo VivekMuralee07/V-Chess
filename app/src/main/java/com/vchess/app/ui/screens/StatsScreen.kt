@@ -58,7 +58,7 @@ private fun levelName(l: Int) = Difficulty.of(l).let { "${it.emoji} ${it.title}"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatsScreen(onBack: () -> Unit) {
+fun StatsScreen(onBack: (() -> Unit)? = null) {
     val all by Ratings.games.collectAsState()
     var level by rememberSaveable { mutableStateOf<Int?>(null) }
     var format by rememberSaveable { mutableStateOf<String?>(null) }

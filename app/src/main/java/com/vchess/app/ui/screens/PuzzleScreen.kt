@@ -62,7 +62,7 @@ import io.github.alluhemanth.chess.core.piece.PieceColor
 import io.github.alluhemanth.chess.core.piece.PieceType
 
 @Composable
-fun PuzzleScreen(vm: PuzzleViewModel, onBack: () -> Unit) {
+fun PuzzleScreen(vm: PuzzleViewModel, onBack: (() -> Unit)? = null) {
     val settings by Prefs.settings.collectAsState()
     val stats by Prefs.stats.collectAsState()
     var importMsg by remember { mutableStateOf<String?>(null) }
@@ -88,8 +88,8 @@ fun PuzzleScreen(vm: PuzzleViewModel, onBack: () -> Unit) {
             }
             Spacer(Modifier.height(10.dp))
             val bannerColor by animateColorAsState(when (vm.state) {
-                PuzzleState.WRONG -> Color(0xFF7A1F1F); PuzzleState.SOLVED -> Color(0xFF1F6B3A)
-                PuzzleState.CORRECT_STEP -> Color(0xFF2B5C2F); PuzzleState.FAILED_SOLVED -> Color(0xFF5C4A1F); else -> Color(0x33FFFFFF)
+                PuzzleState.WRONG -> VColors.Bad.copy(alpha = 0.22f); PuzzleState.SOLVED -> VColors.Good.copy(alpha = 0.22f)
+                PuzzleState.CORRECT_STEP -> VColors.Good.copy(alpha = 0.14f); PuzzleState.FAILED_SOLVED -> VColors.palette.warn.copy(alpha = 0.2f); else -> VColors.SurfaceHi
             }, label = "banner")
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(bannerColor).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 PieceIcon(if (vm.solverColor == PieceColor.WHITE) "wK" else "bK", 30.dp)
@@ -117,17 +117,15 @@ fun PuzzleScreen(vm: PuzzleViewModel, onBack: () -> Unit) {
             val done = vm.state == PuzzleState.SOLVED || vm.state == PuzzleState.FAILED_SOLVED
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!done) {
-                    GlowButton("💡 Hint", Modifier.weight(1f), brush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0x44FFFFFF), Color(0x22FFFFFF))),
-                        textColor = VColors.Text) { vm.hint() }
-                    GlowButton("Solution", Modifier.weight(1f), brush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0x44FFFFFF), Color(0x22FFFFFF))),
-                        textColor = VColors.Text) { vm.showSolution() }
+                    GlowButton("Hint", Modifier.weight(1f), brush = VColors.neutralBrush) { vm.hint() }
+                    GlowButton("Solution", Modifier.weight(1f), brush = VColors.neutralBrush) { vm.showSolution() }
                 }
                 GlowButton(if (done) "Next Puzzle →" else "Skip", Modifier.weight(1f)) { vm.next() }
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GlowButton("📅 Daily (Lichess)", Modifier.weight(1f), brush = VColors.tealBrush) { vm.loadDaily() }
-                GlowButton("🌐 New online", Modifier.weight(1f), brush = VColors.violetBrush, textColor = Color.White) { vm.loadOnline() }
+                GlowButton("Daily puzzle", Modifier.weight(1f), brush = VColors.tealBrush) { vm.loadDaily() }
+                GlowButton("New from Lichess", Modifier.weight(1f), brush = VColors.violetBrush, textColor = Color.White) { vm.loadOnline() }
             }
             importMsg?.let { Text(it, color = VColors.Teal, modifier = Modifier.padding(top = 8.dp)) }
             vm.puzzle?.let { p ->

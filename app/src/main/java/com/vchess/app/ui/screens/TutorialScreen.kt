@@ -153,15 +153,15 @@ internal val lessons = listOf(
 )
 
 @Composable
-fun TutorialScreen(onBack: () -> Unit) {
-    val pager = rememberPagerState { lessons.size }
+fun TutorialScreen(startPage: Int = 0, onBack: () -> Unit) {
+    val pager = rememberPagerState(initialPage = startPage.coerceIn(0, lessons.lastIndex)) { lessons.size }
     val scope = rememberCoroutineScope()
     ScreenScaffold("How to Play", onBack, scroll = false) {
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.Center) {
             repeat(lessons.size) { i ->
                 val w by animateDpAsState(if (i == pager.currentPage) 22.dp else 7.dp, label = "dot")
                 Box(Modifier.padding(2.dp).height(7.dp).width(w).clip(CircleShape)
-                    .background(if (i == pager.currentPage) VColors.Gold else Color(0x44FFFFFF)))
+                    .background(if (i == pager.currentPage) VColors.Accent else VColors.Outline))
             }
         }
         HorizontalPager(pager, Modifier.weight(1f)) { page ->
@@ -173,8 +173,7 @@ fun TutorialScreen(onBack: () -> Unit) {
             }) { LessonPage(lessons[page], page == pager.currentPage) }
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (pager.currentPage > 0) GlowButton("‹ Back", Modifier.weight(1f), brush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0x44FFFFFF), Color(0x22FFFFFF))),
-                textColor = VColors.Text) { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }
+            if (pager.currentPage > 0) GlowButton("‹ Back", Modifier.weight(1f), brush = VColors.neutralBrush) { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }
             GlowButton(if (pager.currentPage == lessons.lastIndex) "Start Playing!" else "Next ›", Modifier.weight(1f)) {
                 if (pager.currentPage == lessons.lastIndex) onBack() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
             }

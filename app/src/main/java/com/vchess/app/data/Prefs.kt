@@ -10,7 +10,7 @@ data class Settings(
     val sound: Boolean = true,
     val haptics: Boolean = true,
     val boardTheme: String = "walnut",
-    val pieceTheme: String = "classic",
+    val pieceTheme: String = "chessnut",
     val showCoords: Boolean = true,
     val showLegal: Boolean = true,
     val showLastMove: Boolean = true,
@@ -22,6 +22,11 @@ data class Settings(
     val analysisDepth: Int = 14,
     val engineLevel: Int = 5,
     val showEvalBar: Boolean = true,
+    val themeMode: String = "system",      // system | light | dark
+    val avatarEmoji: String = "♞",
+    val avatarColor: Int = 0,
+    val premoves: Boolean = true,
+    val confirmMoves: Boolean = false,
 )
 
 data class Stats(
@@ -43,7 +48,7 @@ object Prefs {
             sound = sp.getBoolean("sound", true),
             haptics = sp.getBoolean("haptics", true),
             boardTheme = sp.getString("boardTheme", "walnut")!!,
-            pieceTheme = sp.getString("pieceTheme", "classic")!!,
+            pieceTheme = sp.getString("pieceTheme", "chessnut")!!,
             showCoords = sp.getBoolean("showCoords", true),
             showLegal = sp.getBoolean("showLegal", true),
             showLastMove = sp.getBoolean("showLastMove", true),
@@ -55,6 +60,11 @@ object Prefs {
             analysisDepth = sp.getInt("analysisDepth", 14),
             engineLevel = sp.getInt("engineLevel", 5),
             showEvalBar = sp.getBoolean("showEvalBar", true),
+            themeMode = sp.getString("themeMode", "system")!!,
+            avatarEmoji = sp.getString("avatarEmoji", "♞")!!,
+            avatarColor = sp.getInt("avatarColor", 0),
+            premoves = sp.getBoolean("premoves", true),
+            confirmMoves = sp.getBoolean("confirmMoves", false),
         )
         _stats.value = Stats(
             sp.getInt("played", 0), sp.getInt("wins", 0), sp.getInt("losses", 0), sp.getInt("draws", 0),
@@ -70,6 +80,8 @@ object Prefs {
             .putFloat("animSpeed", s.animSpeed).putString("claudeApiKey", s.claudeApiKey).putString("brokerUrl", s.brokerUrl)
             .putBoolean("autoUpdateCheck", s.autoUpdateCheck).putInt("analysisDepth", s.analysisDepth).putInt("engineLevel", s.engineLevel)
             .putBoolean("showEvalBar", s.showEvalBar)
+            .putString("themeMode", s.themeMode).putString("avatarEmoji", s.avatarEmoji).putInt("avatarColor", s.avatarColor)
+            .putBoolean("premoves", s.premoves).putBoolean("confirmMoves", s.confirmMoves)
             .apply()
     }
 

@@ -1,40 +1,68 @@
 package com.vchess.app
 
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.vchess.app.analysis.AnalysisViewModel
+import com.vchess.app.data.ActiveGameStore
 import com.vchess.app.data.Prefs
 import com.vchess.app.game.GameViewModel
 import com.vchess.app.puzzles.PuzzleViewModel
 import com.vchess.app.ui.screens.AnalysisScreen
-import com.vchess.app.ui.screens.EngineSetupScreen
 import com.vchess.app.ui.screens.GameScreen
 import com.vchess.app.ui.screens.HistoryScreen
-import com.vchess.app.ui.screens.HomeScreen
-import com.vchess.app.ui.screens.LocalSetupScreen
+import com.vchess.app.ui.screens.LearnScreen
 import com.vchess.app.ui.screens.OnlineScreen
+import com.vchess.app.ui.screens.PlayScreen
+import com.vchess.app.ui.screens.ProfileScreen
 import com.vchess.app.ui.screens.PuzzleScreen
 import com.vchess.app.ui.screens.SettingsScreen
 import com.vchess.app.ui.screens.StatsScreen
 import com.vchess.app.ui.screens.TutorialScreen
+import com.vchess.app.ui.theme.DarkPalette
+import com.vchess.app.ui.theme.LightPalette
 import com.vchess.app.ui.theme.VChessTheme
+import com.vchess.app.ui.theme.VColors
 import com.vchess.app.update.AppUpdater
 import kotlinx.coroutines.launch
 
@@ -44,42 +72,95 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (Prefs.settings.value.autoUpdateCheck) lifecycleScope.launch { AppUpdater.check(silent = true) }
-
-        setContent { VChessTheme { AppRoot() } }
+        setContent {
+            val settings by Prefs.settings.collectAsState()
+            VChessTheme(settings.themeMode) { AppRoot() }
+        }
     }
 }
 
-/** The whole app: navigation graph and shared ViewModels. */
-@androidx.compose.runtime.Composable
+private data class Tab(val route: String, val label: String, val icon: ImageVector)
+private val tabs = listOf(
+    Tab("play", "Play", Icons.Filled.PlayCircle),
+    Tab("puzzles", "Puzzles", Icons.Filled.Extension),
+    Tab("stats", "Stats", Icons.Filled.BarChart),
+    Tab("learn", "Learn", Icons.Filled.School),
+    Tab("profile", "Profile", Icons.Filled.Person),
+)
+
+/** The whole app: bottom-navigation tabs, full-screen pages above them, and the shared ViewModels. */
+@Composable
 fun AppRoot() {
     val nav = rememberNavController()
     val gameVm: GameViewModel = viewModel()
     val analysisVm: AnalysisViewModel = viewModel()
     val puzzleVm: PuzzleViewModel = viewModel()
-    fun go(route: String) = nav.navigate(route) { launchSingleTop = true }
+    val settings by Prefs.settings.collectAsState()
 
-    NavHost(nav, startDestination = "home",
-        enterTransition = { slideInHorizontally(tween(260)) { it / 3 } + fadeIn(tween(260)) },
-        exitTransition = { scaleOut(tween(260), targetScale = 0.94f) + fadeOut(tween(220)) },
-        popEnterTransition = { scaleIn(tween(260), initialScale = 0.94f) + fadeIn(tween(260)) },
-        popExitTransition = { slideOutHorizontally(tween(260)) { it / 3 } + fadeOut(tween(220)) },
-    ) {
-        composable("home") { HomeScreen(::go) { saved -> if (gameVm.resume(saved)) go("game") else com.vchess.app.data.ActiveGameStore.clear() } }
-        composable("engineSetup") { EngineSetupScreen(gameVm, { nav.popBackStack() }) { nav.navigate("game") { popUpTo("home") } } }
-        composable("localSetup") { LocalSetupScreen(gameVm, { nav.popBackStack() }) { nav.navigate("game") { popUpTo("home") } } }
-        composable("online") {
-            OnlineScreen({ nav.popBackStack() }) { nav.navigate("game") { popUpTo("home"); launchSingleTop = true } }
+    // Status/navigation bar icons follow the app theme (not just the system setting).
+    val dark = when (settings.themeMode) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
+    val activity = LocalActivity.current as? ComponentActivity
+    LaunchedEffect(dark) {
+        VColors.palette = if (dark) DarkPalette else LightPalette
+        val style = if (dark) SystemBarStyle.dark(AndroidColor.TRANSPARENT) else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+        activity?.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    }
+
+    fun go(route: String) = nav.navigate(route) { launchSingleTop = true }
+    fun selectTab(route: String) = nav.navigate(route) {
+        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true; restoreState = true
+    }
+    fun startGame() = nav.navigate("game") { launchSingleTop = true }
+
+    val backStack by nav.currentBackStackEntryAsState()
+    val route = backStack?.destination?.route
+    val showTabs = tabs.any { it.route == route }
+
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) {
+            NavHost(nav, startDestination = "play",
+                enterTransition = { if (initialState.destination.route in tabs.map { it.route } && targetState.destination.route in tabs.map { it.route }) fadeIn(tween(160)) else slideInHorizontally(tween(240)) { it / 4 } + fadeIn(tween(240)) },
+                exitTransition = { fadeOut(tween(160)) },
+                popEnterTransition = { fadeIn(tween(200)) },
+                popExitTransition = { slideOutHorizontally(tween(220)) { it / 4 } + fadeOut(tween(200)) },
+            ) {
+                composable("play") {
+                    PlayScreen(gameVm, go = ::go, selectTab = ::selectTab, onStarted = ::startGame,
+                        onResume = { saved -> if (gameVm.resume(saved)) startGame() else ActiveGameStore.clear() })
+                }
+                composable("puzzles") { PuzzleScreen(puzzleVm, onBack = null) }
+                composable("stats") { StatsScreen(onBack = null) }
+                composable("learn") { LearnScreen(go = ::go, selectTab = ::selectTab) }
+                composable("profile") { ProfileScreen(go = ::go, selectTab = ::selectTab) }
+
+                composable("online") { OnlineScreen({ nav.popBackStack() }) { startGame() } }
+                composable("game") {
+                    GameScreen(gameVm, onExit = { if (!nav.popBackStack("play", false)) selectTab("play") }) { id -> nav.navigate("analysis/$id") }
+                }
+                composable("analysis/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+                    AnalysisScreen(analysisVm, entry.arguments?.getLong("id") ?: 0L) { nav.popBackStack() }
+                }
+                composable("history") { HistoryScreen({ nav.popBackStack() }) { id -> nav.navigate("analysis/$id") } }
+                composable("tutorial/{page}", arguments = listOf(navArgument("page") { type = NavType.IntType })) { entry ->
+                    TutorialScreen(startPage = entry.arguments?.getInt("page") ?: 0) { nav.popBackStack() }
+                }
+                composable("settings") { SettingsScreen { nav.popBackStack() } }
+            }
         }
-        composable("game") {
-            GameScreen(gameVm, onExit = { nav.popBackStack("home", false) }) { id -> nav.navigate("analysis/$id") }
+        if (showTabs) {
+            HorizontalDivider(color = VColors.Outline)
+            NavigationBar(containerColor = VColors.Surface, tonalElevation = androidx.compose.ui.unit.Dp(0f)) {
+                tabs.forEach { t ->
+                    NavigationBarItem(
+                        selected = route == t.route, onClick = { selectTab(t.route) },
+                        icon = { Icon(t.icon, t.label) }, label = { Text(t.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = VColors.Accent, selectedTextColor = VColors.Accent,
+                            indicatorColor = VColors.AccentSoft, unselectedIconColor = VColors.TextDim, unselectedTextColor = VColors.TextDim),
+                    )
+                }
+            }
         }
-        composable("analysis/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
-            AnalysisScreen(analysisVm, entry.arguments?.getLong("id") ?: 0L) { nav.popBackStack() }
-        }
-        composable("history") { HistoryScreen({ nav.popBackStack() }) { id -> nav.navigate("analysis/$id") } }
-        composable("puzzles") { PuzzleScreen(puzzleVm) { nav.popBackStack() } }
-        composable("tutorial") { TutorialScreen { nav.popBackStack() } }
-        composable("settings") { SettingsScreen { nav.popBackStack() } }
-        composable("stats") { StatsScreen { nav.popBackStack() } }
     }
 }

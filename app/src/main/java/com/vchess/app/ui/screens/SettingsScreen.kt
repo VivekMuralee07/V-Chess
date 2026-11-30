@@ -78,7 +78,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                         if (u.info.notes.isNotBlank()) Text(u.info.notes.take(600), color = VColors.TextDim, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
                         if (u.info.sizeBytes > 0) Text("%.1f MB".format(u.info.sizeBytes / 1_048_576.0), color = VColors.TextDim, fontSize = 12.sp)
                         Spacer(Modifier.height(8.dp))
-                        GlowButton("Download update", Modifier.fillMaxWidth(), brush = VColors.tealBrush) { scope.launch { AppUpdater.download(context, u.info) } }
+                        GlowButton("Download update", Modifier.fillMaxWidth()) { scope.launch { AppUpdater.download(context, u.info) } }
                     }
                     is UpdateState.Downloading -> {
                         Text("Downloading ${u.info.version}… ${(u.progress * 100).toInt()}%", color = VColors.Text)
@@ -98,6 +98,17 @@ fun SettingsScreen(onBack: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
                 if (update !is UpdateState.Downloading) GlowButton("Check for updates", Modifier.fillMaxWidth()) { scope.launch { AppUpdater.check() } }
                 ToggleRow("Check automatically on launch", s.autoUpdateCheck) { v -> Prefs.update { it.copy(autoUpdateCheck = v) } }
+            }
+        }
+
+        SectionTitle("Appearance")
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(VColors.SurfaceHi).padding(3.dp)) {
+            listOf("system" to "System", "light" to "Light", "dark" to "Dark").forEach { (id, label) ->
+                val sel = s.themeMode == id
+                Box(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(if (sel) VColors.Surface else Color.Transparent)
+                    .clickable { Prefs.update { it.copy(themeMode = id) } }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                    Text(label, color = if (sel) VColors.Text else VColors.TextDim, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
+                }
             }
         }
 
@@ -123,7 +134,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(PieceThemes.all) { t ->
-                Column(Modifier.clip(RoundedCornerShape(12.dp)).background(if (s.pieceTheme == t.id) VColors.Gold.copy(alpha = 0.25f) else Color(0x14FFFFFF))
+                Column(Modifier.clip(RoundedCornerShape(12.dp)).background(if (s.pieceTheme == t.id) VColors.AccentSoft else VColors.SurfaceHi)
                     .clickable { Prefs.update { it.copy(pieceTheme = t.id) } }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row { PieceIcon("wQ", 34.dp, themeId = t.id); PieceIcon("bN", 34.dp, themeId = t.id) }
                     Text(t.name, color = VColors.TextDim, fontSize = 10.sp)
@@ -134,6 +145,9 @@ fun SettingsScreen(onBack: () -> Unit) {
         ToggleRow("Show legal moves", s.showLegal) { v -> Prefs.update { it.copy(showLegal = v) } }
         ToggleRow("Highlight last move", s.showLastMove) { v -> Prefs.update { it.copy(showLastMove = v) } }
         ToggleRow("Always promote to queen", s.autoQueen) { v -> Prefs.update { it.copy(autoQueen = v) } }
+        ToggleRow("Pre-moves (queue a move on the opponent's turn)", s.premoves) { v -> Prefs.update { it.copy(premoves = v) } }
+        ToggleRow("Confirm moves before playing", s.confirmMoves) { v -> Prefs.update { it.copy(confirmMoves = v) } }
+        Text("Long-press a square to highlight it; long-press and drag to draw an arrow.", color = VColors.TextDim, fontSize = 12.sp)
         Text("Animation speed: ${"%.1f".format(s.animSpeed)}×", color = VColors.Text, modifier = Modifier.padding(top = 8.dp))
         Slider(s.animSpeed, { v -> Prefs.update { it.copy(animSpeed = v) } }, valueRange = 0.5f..2f)
 
@@ -162,7 +176,8 @@ fun SettingsScreen(onBack: () -> Unit) {
         SectionTitle("Credits")
         Text("""• Chess rules: chess-core-kmp by alluhemanth (MIT)
 • Engine: Stockfish 17.1 (GPL-3.0) via the JNI bridge from BenjyRead/JNI-Stockfish (GPL-3.0)
-• Pieces: Cburnett set (CC BY-SA 3.0)
+• Pieces: Cburnett (GPLv2+), Chessnut by Alexis Luengas (Apache 2.0), Merida by Armando Hernandez Marroquin (GPLv2+), Fantasy by Maurizio Monge (MIT); SVG rendering by AndroidSVG (Apache 2.0)
+• Opening names: Lichess chess-openings (CC0)
 • Puzzles: Lichess open database (CC0)
 • AI coaching: Claude by Anthropic""", color = VColors.TextDim, fontSize = 12.sp)
         BottomSpacer()
