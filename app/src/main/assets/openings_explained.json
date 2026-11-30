@@ -1,0 +1,1447 @@
+[
+ {
+  "id": "sicilian-najdorf",
+  "name": "Sicilian Defense: Najdorf Variation",
+  "eco": "B90",
+  "category": "e4",
+  "side": "Black",
+  "level": "Advanced",
+  "pgn": "1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6",
+  "source": "Atlas Chess — Chess-Openings-Database-Explained (MIT)",
+  "summary": "The Najdorf is the 'Cadillac' of chess openings. It is a sharp, complex, and highly aggressive line for Black.",
+  "keyIdeas": [
+   "Preventing Nb5 with a6",
+   "Flexible development for Black",
+   "Preparation for queenside expansion",
+   "Avoiding early pins on the c3 knight"
+  ],
+  "history": "Named after Miguel Najdorf, it became the weapon of choice for Bobby Fischer and Garry Kasparov. Almost every elite player has used it, and it remains one of the most deeply analysed openings in chess.",
+  "notes": [
+   "White occupies the centre with the king's pawn, opening lines for the queen and the light-squared bishop.",
+   "The Sicilian. Black fights for d4 from the side instead of mirroring with ...e5. The position becomes asymmetrical from move one, which is why the Sicilian scores well for Black.",
+   "White develops and prepares d4, the most principled way to open the centre.",
+   "A flexible move: it controls e5, opens the c8 bishop and keeps options of ...Nf6, ...g6 or ...e5 open.",
+   "White strikes in the centre, offering a pawn trade to open the position and gain development.",
+   "Black trades a wing pawn (c-pawn) for White's central d-pawn. Black gets a central pawn majority (d- and e-pawns) and the half-open c-file for the long term.",
+   "White recaptures with the knight, which now sits on a strong central square.",
+   "Black develops with tempo by attacking the e4 pawn, forcing White to defend it.",
+   "The most natural defence of e4, developing another piece.",
+   "The Najdorf move. It takes b5 away from White's knights and bishop, prepares ...e5 or ...e6 and ...b5 queenside expansion, and keeps every option open until White commits."
+  ],
+  "whitePlans": [
+   "English Attack: Be3, f3, Qd2, 0-0-0 and a kingside pawn storm with g4-g5.",
+   "6. Bg5 leads to razor-sharp play, often with f4 and a quick e5 break.",
+   "Quieter 6. Be2 or 6. h3 aim for positional pressure on d5 and the b6 square."
+  ],
+  "blackPlans": [
+   "Expand on the queenside with ...b5, ...Bb7 and ...Nbd7, then counterattack the white king.",
+   "Break with ...d5 when the centre allows it; the freeing move is often a sign Black has equalised.",
+   "Use the half-open c-file: rooks to c8 and the classic exchange sacrifice ...Rxc3."
+  ],
+  "structure": "After ...e5 Black gets the 'Boleslavsky hole' on d5 but gains space and free development; after ...e6 Black has the solid 'Scheveningen' small centre (d6/e6).",
+  "traps": [
+   {
+    "name": "The Poisoned Pawn",
+    "pgn": "1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Bg5 e6 7. f4 Qb6 8. Qd2 Qxb2",
+    "text": "Black grabs the b2 pawn with the queen. It is objectively playable but the queen can be trapped after careless moves such as ...Qxa1?? lines. Only enter it with preparation."
+   }
+  ],
+  "mistakes": [
+   "Playing ...b5 too early before development lets White hit it with a4 or Bd5 tactics.",
+   "Forgetting the d5 square: when Black plays ...e5, White's knight on d5 can become a monster."
+  ]
+ },
+ {
+  "id": "evans-gambit",
+  "name": "Italian Game: Evans Gambit",
+  "eco": "C51",
+  "category": "e4",
+  "side": "White",
+  "level": "Intermediate",
+  "pgn": "1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4",
+  "source": "Atlas Chess — Chess-Openings-Database-Explained (MIT)",
+  "summary": "An aggressive sacrifice designed to draw Black's bishop away from the center and gain a massive tempo for development.",
+  "keyIdeas": [
+   "Sacrificing a pawn for center control",
+   "Rapid development of the queen and kingside pieces",
+   "Attacking the f7 square early",
+   "Leading to sharp, tactical struggles"
+  ],
+  "history": "Invented by Captain William Evans around 1827, it was the favourite of the Romantic era (Anderssen's 'Evergreen Game'). Kasparov revived it in the 1990s, beating Anand with it in 1995.",
+  "notes": [
+   "White claims the centre and opens lines for the bishop and queen.",
+   "Black mirrors and stakes an equal claim in the centre.",
+   "Develops with an attack on e5.",
+   "Defends e5 with a developing move.",
+   "The Italian bishop eyes f7, the weakest point in Black's camp (protected only by the king).",
+   "The Giuoco Piano: Black also targets f7 (well, f2) and develops actively.",
+   "The Evans Gambit. White offers the b-pawn: if ...Bxb4, then c3 gains time on the bishop and prepares d4 to build a big centre with fast development."
+  ],
+  "whitePlans": [
+   "After 4...Bxb4 5. c3 Ba5 6. d4, open the centre while Black's king is still in the middle.",
+   "Qb3 to double the attack on f7, Ba3 to stop Black castling, and rooks to the centre.",
+   "Trade the extra development for an initiative; do not try to win the pawn back quickly."
+  ],
+  "blackPlans": [
+   "Accept and give the pawn back at the right moment (Lasker's defence ...d6 with ...Bb6) to neutralise the attack.",
+   "Declining with 4...Bb6 is safe and solid.",
+   "Castle early and challenge the centre with ...d5 when possible."
+  ],
+  "structure": "Open centre after d4 exchanges; White often gets pawns on e4 and d4 or a quick open e-file.",
+  "traps": [
+   {
+    "name": "Greedy ...exd4 trap",
+    "pgn": "1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Ba5 6. d4 exd4 7. O-O dxc3 8. Qb3",
+    "text": "Taking every pawn gives White a huge lead in development and a double attack on f7. Black's king rarely survives this in practice."
+   }
+  ],
+  "mistakes": [
+   "As White, slow moves such as h3 or a3 waste the tempo you paid a pawn for.",
+   "As Black, grabbing a third pawn instead of developing and castling."
+  ]
+ },
+ {
+  "id": "london-system",
+  "name": "London System",
+  "eco": "D02",
+  "category": "d4",
+  "side": "White",
+  "level": "Beginner",
+  "pgn": "1. d4 d5 2. Bf4",
+  "source": "Atlas Chess — Chess-Openings-Database-Explained (MIT)",
+  "summary": "A solid and flexible system for White that can be played against almost any response from Black.",
+  "keyIdeas": [
+   "Early development of the dark-squared bishop",
+   "Strong triangular pawn structure (c3-d4-e3)",
+   "Safe king position",
+   "Controlling the e5 square"
+  ],
+  "history": "Popularised in the London 1922 tournament, it was long seen as a quiet club opening. Magnus Carlsen and many elite players revived it as a low-theory way to get a playable middlegame.",
+  "notes": [
+   "White claims the centre with the queen's pawn; d4 is already protected by the queen.",
+   "Black mirrors with a symmetrical claim in the centre.",
+   "The London move. The bishop develops outside the pawn chain before e3 locks it in, and it controls e5 and the b8-h2 diagonal."
+  ],
+  "whitePlans": [
+   "Build the setup e3, Nf3, Bd3, Nbd2, c3, h3 and castle short.",
+   "Put a knight on e5 supported by f4 for a kingside attack (Qf3/Qh5 ideas).",
+   "Play c4 when Black's queenside is loose to transpose to a Queen's Gambit structure."
+  ],
+  "blackPlans": [
+   "Play ...c5 and ...Qb6 to hit the b2 pawn that the bishop left behind.",
+   "Challenge the bishop with ...Bd6 or ...Nh5.",
+   "Mirror with ...Bf5 and ...e6 for a solid, equal game."
+  ],
+  "structure": "White's 'pyramid' c3-d4-e3 is very hard to break; e5 is the key outpost square for White's knight.",
+  "traps": [
+   {
+    "name": "Qb6 on b2",
+    "pgn": "1. d4 d5 2. Bf4 c5 3. e3 Nc6 4. Nf3 Qb6 5. Nc3",
+    "text": "Black targets b2. Taking it is risky: after 5...Qxb2 White gets Nb5 and Rb1 ideas that can trap or harass the queen. White can also simply defend with Qc1 or Nbd2-b3 setups."
+   }
+  ],
+  "mistakes": [
+   "Playing it on autopilot: the same moves are not always best against ...c5 and ...Qb6.",
+   "Forgetting h3: without it, ...Nh5 or ...Bg4 can bother White's pieces."
+  ]
+ },
+ {
+  "id": "italian-giuoco-piano",
+  "name": "Italian Game: Giuoco Piano",
+  "eco": "C53",
+  "category": "e4",
+  "side": "White",
+  "level": "Beginner",
+  "pgn": "1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3",
+  "summary": "The 'quiet game': both sides develop quickly and aim their bishops at the weak f-pawns. Modern masters play it slowly with d3, keeping a rich middlegame.",
+  "history": "One of the oldest recorded openings (Greco, 1620). Its slow modern form ('Giuoco Pianissimo') became an elite favourite in the 2010s.",
+  "notes": [
+   "White claims the centre and opens lines for the bishop and queen.",
+   "Black mirrors and stakes an equal claim in the centre.",
+   "Develops with an attack on e5.",
+   "Defends e5 with a developing move.",
+   "The bishop targets f7.",
+   "Black's bishop mirrors, aiming at f2.",
+   "Prepares d4 to build a centre and gives the bishop a retreat square on c2 later.",
+   "Develops and counterattacks e4.",
+   "The quiet choice: protects e4 and keeps the tension. The game becomes a strategic manoeuvring battle."
+  ],
+  "whitePlans": [
+   "0-0, Re1, Nbd2-f1-g3 (the 'Spanish manoeuvre') and a later d4 break.",
+   "a4 to gain queenside space and give the bishop a retreat on a2.",
+   "Pin with Bg5 when Black castles."
+  ],
+  "blackPlans": [
+   "...d6, ...0-0, ...a6 and ...Ba7 to keep the active bishop.",
+   "The ...d5 break, if well prepared, frees Black's game.",
+   "Kingside play with ...Ne7-g6 and ...h6."
+  ],
+  "structure": "Closed centre with pawns e4/d3 against e5/d6; play revolves around the d4 and d5 breaks.",
+  "traps": [
+   {
+    "name": "Fried Liver idea (Two Knights)",
+    "pgn": "1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5 6. Nxf7 Kxf7 7. Qf3+",
+    "text": "If Black plays ...Nf6 instead of ...Bc5, Ng5 hits f7. Recapturing on d5 with the knight allows the famous Fried Liver sacrifice."
+   }
+  ],
+  "mistakes": [
+   "Rushing d4 before castling can open the centre while White's king is still there.",
+   "Bg5 pins before Black castles can be met by ...h6 and ...g5 with tempo."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "two-knights",
+  "name": "Italian Game: Two Knights Defense",
+  "eco": "C55",
+  "category": "e4",
+  "side": "Black",
+  "level": "Intermediate",
+  "pgn": "1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Na5",
+  "summary": "Black counterattacks e4 instead of copying White. After 4. Ng5 Black sacrifices a pawn for fast development: the main line 5...Na5 is sound and dynamic.",
+  "history": "Analysed since the 16th century. Tarrasch called 4. Ng5 a 'duffer's move', yet it is still the critical test.",
+  "notes": [
+   "White claims the centre.",
+   "Black mirrors.",
+   "Develops with an attack on e5.",
+   "Defends e5.",
+   "The bishop eyes f7.",
+   "The Two Knights: Black counterattacks e4 instead of defending passively.",
+   "White attacks f7 with knight and bishop together.",
+   "The only good defence: block the bishop's diagonal and counterattack.",
+   "White captures and keeps the extra pawn for now.",
+   "Avoiding the Fried Liver. The knight hits the c4 bishop; Black gives up a pawn for time and active pieces."
+  ],
+  "whitePlans": [
+   "6. Bb5+ c6 7. dxc6 bxc6 8. Be2 keeps the pawn; then consolidate with d3, Nf3/h3 and 0-0.",
+   "Return the pawn to finish development when Black's initiative grows."
+  ],
+  "blackPlans": [
+   "Rapid development: ...c6, ...h6, ...e4 to chase the g5 knight and gain space.",
+   "Use open files and the two bishops for the pawn."
+  ],
+  "structure": "Black has a pawn less but a lead in development and an advanced e-pawn; White's pieces are often driven back to the first rank.",
+  "traps": [
+   {
+    "name": "Fried Liver Attack",
+    "pgn": "1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5 6. Nxf7 Kxf7 7. Qf3+ Ke6 8. Nc3",
+    "text": "5...Nxd5? allows a knight sacrifice on f7 that drags Black's king into the centre. Black can survive with best defence, but in practice it is very dangerous."
+   },
+   {
+    "name": "Traxler Counterattack",
+    "pgn": "1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 Bc5 5. Nxf7 Bxf2+",
+    "text": "A wild counter-sacrifice. Black ignores the threat on f7 and attacks f2 instead."
+   }
+  ],
+  "mistakes": [
+   "5...Nxd5 walks into the Fried Liver.",
+   "Playing passively after 5...Na5: if Black does not use the lead in development, the extra pawn tells."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "ruy-lopez",
+  "name": "Ruy Lopez: Closed Variation",
+  "eco": "C84",
+  "category": "e4",
+  "side": "White",
+  "level": "Intermediate",
+  "pgn": "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O",
+  "summary": "The Spanish Game: White pressures the knight that defends e5, building long-term pressure rather than direct threats. It is the most classical way to play 1. e4 e5.",
+  "history": "Named after the Spanish priest Ruy López de Segura (1561). It has been a main battleground of world championship matches from Steinitz to Carlsen.",
+  "notes": [
+   "White claims the centre.",
+   "Black mirrors.",
+   "Develops with an attack on e5.",
+   "Defends e5.",
+   "The Spanish bishop attacks the defender of e5. There is no immediate threat (Bxc6 and Nxe5 can be met by ...Qd4), but the pressure lasts all game.",
+   "The Morphy Defence: asking the bishop a question.",
+   "Keeps the pin-like pressure on c6 and the a4-e8 diagonal.",
+   "Develops with a counterattack on e4.",
+   "White ignores e4 for now: after ...Nxe4, Re1 wins it back (the Open Spanish).",
+   "Prepares castling; this marks the Closed Ruy Lopez.",
+   "Defends e4 and puts the rook on the semi-open e-file.",
+   "Now Bxc6 and Nxe5 really was a threat, so Black gains queenside space with tempo.",
+   "The bishop settles on the a2-g8 diagonal, eyeing f7.",
+   "Solidly supports e5 and opens the c8 bishop.",
+   "Prepares d4 and a retreat square for the bishop on c2.",
+   "Black castles. The main lines continue 9. h3 (stopping ...Bg4) with famous systems such as the Chigorin, Breyer and Zaitsev."
+  ],
+  "whitePlans": [
+   "h3 and d4 to build the ideal centre; then Nbd2-f1-g3 to bring the knight to the kingside.",
+   "A slow kingside attack with Nf5 and Qf3 ideas.",
+   "a4 to attack Black's queenside pawns."
+  ],
+  "blackPlans": [
+   "Hold e5 at all costs (Breyer: ...Nb8-d7; Chigorin: ...Na5 and ...c5).",
+   "Queenside counterplay with ...c5 and ...Bb7.",
+   "The Marshall Attack (8...d5!? instead of ...d6) sacrifices a pawn for a strong kingside attack."
+  ],
+  "structure": "Typical Spanish centre: White's pawns e4/d4 (sometimes d5 after locking) against Black's e5/d6 with queenside pawns on a6/b5.",
+  "traps": [
+   {
+    "name": "Noah's Ark Trap",
+    "pgn": "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 d6 5. d4 b5 6. Bb3 Nxd4 7. Nxd4 exd4 8. Qxd4 c5 9. Qd5 Be6 10. Qc6+ Bd7 11. Qd5 c4",
+    "text": "White's bishop is trapped on b3 by Black's queenside pawns. Grabbing a pawn on d4 with the queen is the classic way to lose a piece."
+   }
+  ],
+  "mistakes": [
+   "Taking on c6 and e5 too early: after 4. Bxc6 dxc6 5. Nxe5 Qd4 Black wins the pawn back.",
+   "Forgetting h3 lets Black pin the f3 knight with ...Bg4."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "ruy-lopez-berlin",
+  "name": "Ruy Lopez: Berlin Defense",
+  "eco": "C67",
+  "category": "e4",
+  "side": "Black",
+  "level": "Advanced",
+  "pgn": "1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. O-O Nxe4 5. d4 Nd6 6. Bxc6 dxc6 7. dxe5 Nf5 8. Qxd8+ Kxd8",
+  "summary": "The 'Berlin Wall'. Black trades queens early, accepting a lost castling right and doubled pawns in exchange for the two bishops and an extremely solid position.",
+  "history": "Kramnik used it to take the world title from Kasparov in 2000, who could not win a single game against it. It has been a top-level drawing weapon ever since.",
+  "notes": [
+   "White claims the centre.",
+   "Black mirrors.",
+   "Develops with an attack on e5.",
+   "Defends e5.",
+   "The Spanish bishop.",
+   "The Berlin: Black counterattacks e4 right away.",
+   "White castles and invites ...Nxe4, which is fine for Black.",
+   "Black takes the pawn; White will get it back.",
+   "Opening the centre while Black's king is still on e8.",
+   "The knight retreats and hits the b5 bishop.",
+   "White gives up the bishop pair to damage Black's pawns.",
+   "Recapturing towards the centre opens the d-file and the c8 bishop.",
+   "White regains the pawn and gains space.",
+   "The knight drops back, ready for ...h6, ...Ke8 and ...Be6.",
+   "Queens come off.",
+   "The 'Berlin endgame': Black's king will walk to e8 or c7, and the bishop pair compensates for the damaged structure."
+  ],
+  "whitePlans": [
+   "Use the kingside pawn majority (e5, f-, g-, h-pawns) to create a passed pawn.",
+   "Rooks to the d-file; Nc3, h3, Rd1 and slowly squeeze.",
+   "Avoid the endgame with 4. d3 (the Anti-Berlin), keeping queens on."
+  ],
+  "blackPlans": [
+   "Hold the light squares with ...Be6 and ...Kc8/Kb7 or ...Ke8.",
+   "Use the bishop pair and the queenside majority (which is crippled but hard to attack).",
+   "...h5 to stop White's g4."
+  ],
+  "structure": "White: 4 vs 3 on the kingside with a pawn on e5. Black: doubled c-pawns, two bishops, king in the centre but safe without queens.",
+  "traps": [],
+  "mistakes": [
+   "As Black, passive defence: the bishops need open lines.",
+   "As White, advancing the kingside pawns too early creates weaknesses for Black's bishops."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "scotch-game",
+  "name": "Scotch Game",
+  "eco": "C45",
+  "category": "e4",
+  "side": "White",
+  "level": "Beginner",
+  "pgn": "1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Nf6 5. Nxc6 bxc6 6. e5 Qe7 7. Qe2 Nd5 8. c4",
+  "summary": "White opens the centre immediately with d4. The game becomes open and concrete early, with less theory than the Ruy Lopez.",
+  "history": "Named after an 1824 correspondence match Edinburgh vs London. Kasparov revived it at world-championship level in 1990.",
+  "notes": [
+   "White claims the centre.",
+   "Black mirrors.",
+   "Develops with an attack on e5.",
+   "Defends e5.",
+   "The Scotch: White strikes in the centre at once.",
+   "Black must take; giving up the centre is forced.",
+   "White recaptures and has a strong knight in the centre.",
+   "Black develops and attacks e4 (the Schmidt variation; 4...Bc5 is the other main line).",
+   "The Mieses variation: White exchanges to damage Black's queenside pawns.",
+   "Recapturing towards the centre; Black now has the half-open b-file.",
+   "Gains space and chases the f6 knight.",
+   "Pins the e5 pawn against the white queen.",
+   "Unpins and defends e5.",
+   "The knight jumps to a central square, avoiding the attack.",
+   "Drives the d5 knight away and grabs more space. White has a spatial advantage; Black has the bishop pair potential and open b-file."
+  ],
+  "whitePlans": [
+   "Keep the space-gaining e5 pawn, develop with g3/Bg2 or b3/Bb2, castle short.",
+   "Exploit Black's broken queenside pawns in an endgame."
+  ],
+  "blackPlans": [
+   "Pressure e5 with ...g6/...Bg7 and ...d6.",
+   "Use the half-open b-file for the rooks and the bishop pair.",
+   "...Ba6 pins the c4 pawn to the queen."
+  ],
+  "structure": "Open game: White's e5 pawn cramps Black, while Black's doubled c-pawns control d5.",
+  "traps": [
+   {
+    "name": "Early queen raid",
+    "pgn": "1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Qh4 5. Nc3 Bb4 6. Be2 Qxe4 7. Nb5",
+    "text": "4...Qh4 grabs e4 but the queen becomes a target and White's knight jumps to b5 hitting c7."
+   }
+  ],
+  "mistakes": [
+   "As White, losing the e5 pawn after Black's ...d6 breaks.",
+   "As Black, keeping the king in the centre after the e-file opens."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "kings-gambit",
+  "name": "King's Gambit Accepted",
+  "eco": "C33",
+  "category": "e4",
+  "side": "White",
+  "level": "Intermediate",
+  "pgn": "1. e4 e5 2. f4 exf4 3. Nf3 g5 4. h4 g4 5. Ne5",
+  "summary": "The most romantic opening: White sacrifices the f-pawn to open the f-file and build a big centre with d4. Play is sharp from the very first moves.",
+  "history": "The defining opening of 19th-century chess. Spassky beat Fischer with it in 1960; it is still a dangerous surprise weapon.",
+  "notes": [
+   "White claims the centre.",
+   "Black mirrors.",
+   "The King's Gambit: White offers the f-pawn to remove Black's e5 pawn and open the f-file.",
+   "Black accepts. The f4 pawn also takes away g3 and e3 from White.",
+   "Develops and stops ...Qh4+.",
+   "Black tries to keep the extra pawn with ...g5.",
+   "Undermines the g5 pawn at once (the Kieseritzky).",
+   "Gaining space with tempo against the f3 knight.",
+   "The knight jumps to an active central square. White will play d4 and Bc4 or Nxg4, with pressure on f7 and the f-file."
+  ],
+  "whitePlans": [
+   "d4, Bxf4 and the open f-file against f7.",
+   "Fast development and an attack before Black consolidates the pawn."
+  ],
+  "blackPlans": [
+   "Give the pawn back with ...d5 to free the game (the simplest antidote: 3...d5).",
+   "Keep the pawn with ...g5 and accept a sharp fight."
+  ],
+  "structure": "Open f-file for White; Black often has an extra f- or g-pawn and a loosened kingside.",
+  "traps": [
+   {
+    "name": "Early ...Qh4+",
+    "pgn": "1. e4 e5 2. f4 exf4 3. Bc4 Qh4+ 4. Kf1",
+    "text": "Without Nf3, Black's queen checks and White's king loses the right to castle. White can survive (the Bishop's Gambit), but it must be understood."
+   }
+  ],
+  "mistakes": [
+   "Forgetting Nf3 allows ...Qh4+.",
+   "As Black, greedily holding every pawn instead of developing."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "vienna-game",
+  "name": "Vienna Game",
+  "eco": "C25",
+  "category": "e4",
+  "side": "White",
+  "level": "Beginner",
+  "pgn": "1. e4 e5 2. Nc3 Nf6 3. f4 d5 4. fxe5 Nxe4 5. Nf3",
+  "summary": "White develops the queen's knight first, keeping the f-pawn free for f4. It combines King's Gambit ideas with more safety.",
+  "history": "Popular in Vienna in the 1850s; Hamppe, Steinitz and Spielmann played it often. It is a popular club weapon today.",
+  "notes": [
+   "White claims the centre.",
+   "Black mirrors.",
+   "The Vienna: the knight supports e4 and d5 and keeps f4 available.",
+   "Black develops and threatens ...d5.",
+   "The Vienna Gambit: attacking e5 at once.",
+   "Black strikes back in the centre, the strongest reply.",
+   "White takes on e5, gaining space.",
+   "The knight lands on a strong central post.",
+   "Develops and protects e5; White will play d3 or Qe2 to challenge e4."
+  ],
+  "whitePlans": [
+   "d3 to kick the e4 knight, then Be2, 0-0 and pressure on the f-file.",
+   "Use the e5 pawn as a spearhead for a kingside attack."
+  ],
+  "blackPlans": [
+   "...Be7, ...0-0 and ...c5 to undermine White's centre.",
+   "Keep the strong e4 knight as long as possible; trade it on c3 if it helps."
+  ],
+  "structure": "White has a pawn on e5 and a half-open f-file; Black has a well-placed knight on e4 and the d5 pawn.",
+  "traps": [
+   {
+    "name": "Frankenstein-Dracula",
+    "pgn": "1. e4 e5 2. Nc3 Nf6 3. Bc4 Nxe4 4. Qh5 Nd6 5. Bb3 Nc6 6. Nb5 g6 7. Qf3 f5 8. Qd5 Qe7 9. Nxc7+ Kd8 10. Nxa8 b6",
+    "text": "A wild line where White wins a rook but Black traps the knight in the corner and gets a big attack."
+   }
+  ],
+  "mistakes": [
+   "Playing f4 before Black's ...d5 is understood leads to a bad version of the gambit.",
+   "As Black, passive ...d6 lets White's f4 attack work."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "petrov-defense",
+  "name": "Petrov's Defense",
+  "eco": "C42",
+  "category": "e4",
+  "side": "Black",
+  "level": "Intermediate",
+  "pgn": "1. e4 e5 2. Nf3 Nf6 3. Nxe5 d6 4. Nf3 Nxe4 5. d4 d5 6. Bd3",
+  "summary": "A symmetrical, rock-solid defence: Black counterattacks e4 instead of defending e5. It is one of the hardest openings for White to beat.",
+  "history": "Named after Alexander Petrov (1794-1867). Karpov, Kramnik and Caruana have relied on it at the highest level.",
+  "notes": [
+   "White claims the centre.",
+   "Black mirrors.",
+   "Develops with an attack on e5.",
+   "The Petrov: Black counterattacks e4 instead of defending e5.",
+   "White takes the pawn.",
+   "Essential: first kick the knight. 3...Nxe4? 4. Qe2 is dangerous for Black (see trap).",
+   "The knight retreats.",
+   "Now Black regains the pawn.",
+   "White takes the centre.",
+   "Black supports the e4 knight.",
+   "White develops and challenges the knight. The game is balanced and strategic."
+  ],
+  "whitePlans": [
+   "0-0, c4 and Re1 to pressure the e4 knight and the d5 pawn.",
+   "Gain a small lead in development and keep pressure in a symmetrical structure."
+  ],
+  "blackPlans": [
+   "Keep the knight on e4 supported by ...Bd6 and ...0-0.",
+   "Trade pieces to reach a solid, equal endgame."
+  ],
+  "structure": "Symmetrical centre with open e-file; small advantages in development decide the game.",
+  "traps": [
+   {
+    "name": "Copycat trap",
+    "pgn": "1. e4 e5 2. Nf3 Nf6 3. Nxe5 Nxe4 4. Qe2 Nf6 5. Nc6+",
+    "text": "Copying White's move 3...Nxe4? walks into 4. Qe2, and if the knight retreats, Nc6+ wins Black's queen with a discovered attack."
+   }
+  ],
+  "mistakes": [
+   "3...Nxe4 before 3...d6.",
+   "As White, expecting easy attacking chances; the Petrov needs patient play."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "sicilian-dragon",
+  "name": "Sicilian Defense: Dragon Variation",
+  "eco": "B70",
+  "category": "e4",
+  "side": "Black",
+  "level": "Advanced",
+  "pgn": "1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6",
+  "summary": "Black fianchettoes the bishop on g7, where it breathes fire along the long diagonal. Against the Yugoslav Attack both sides castle opposite and race to mate.",
+  "history": "Named by Fyodor Dus-Chotimirsky because Black's pawn chain resembles the constellation Draco. It is one of the most heavily analysed lines in chess.",
+  "notes": [
+   "White claims the centre.",
+   "The Sicilian.",
+   "Prepares d4.",
+   "Controls e5 and opens the c8 bishop.",
+   "White opens the centre.",
+   "Black trades a wing pawn for a central one.",
+   "The knight centralises.",
+   "Develops with tempo on e4.",
+   "Defends e4.",
+   "The Dragon: the bishop will go to g7 and pressure d4, c3 and the queenside."
+  ],
+  "whitePlans": [
+   "Yugoslav Attack: Be3, f3, Qd2, Bc4, 0-0-0 and h4-h5 to open the h-file against Black's king.",
+   "Trade Black's dragon bishop with Bh6."
+  ],
+  "blackPlans": [
+   "Queenside attack: ...Rc8, ...Ne5-c4, ...Qa5 and ...b5.",
+   "The classic exchange sacrifice ...Rxc3 to wreck White's queenside."
+  ],
+  "structure": "Black's g6/g7 fianchetto and half-open c-file vs White's kingside pawn storm.",
+  "traps": [
+   {
+    "name": "Accelerated mating attack",
+    "pgn": "1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6 6. Be3 Bg7 7. f3 O-O 8. Qd2 Nc6 9. Bc4 Bd7 10. O-O-O Rc8 11. Bb3 Ne5 12. h4 h5",
+    "text": "In the Yugoslav Attack both kings are under fire. Every tempo counts: ...h5 is the modern defence against White's h4-h5."
+   }
+  ],
+  "mistakes": [
+   "Slow play as Black: in the Yugoslav, a single wasted tempo can be fatal.",
+   "As White, letting the g7 bishop live often hands Black the initiative."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "sicilian-alapin",
+  "name": "Sicilian Defense: Alapin Variation",
+  "eco": "B22",
+  "category": "e4",
+  "side": "White",
+  "level": "Beginner",
+  "pgn": "1. e4 c5 2. c3 Nf6 3. e5 Nd5 4. d4 cxd4 5. Nf3",
+  "summary": "White avoids the mainstream Open Sicilian by preparing d4 with c3, aiming for a classical pawn centre and less theory.",
+  "history": "Named after Semyon Alapin (late 19th century). Sveshnikov made it respectable at grandmaster level.",
+  "notes": [
+   "White claims the centre.",
+   "The Sicilian.",
+   "The Alapin: prepares d4 so that White can recapture with a pawn.",
+   "Black hits e4 at once, the most popular reply.",
+   "Gaining space and chasing the knight.",
+   "The knight finds a central post.",
+   "White builds the centre.",
+   "Black exchanges.",
+   "Develops; White aims to recapture on d4 with the c-pawn and keep a strong centre."
+  ],
+  "whitePlans": [
+   "Recapture cxd4 for a big centre, then Bc4 hitting the d5 knight.",
+   "Use the e5 pawn for kingside space."
+  ],
+  "blackPlans": [
+   "...d6 or ...e6 and ...Nc6 to undermine the e5/d4 pawns.",
+   "Isolated queen's pawn positions often arise: blockade d4 with a knight."
+  ],
+  "structure": "Often an isolated d-pawn for White after exchanges, or a big e5/d4 centre.",
+  "traps": [],
+  "mistakes": [
+   "As White, letting Black trade the knight for a bishop and win the light squares.",
+   "As Black, allowing White a free, uncontested big centre."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "french-advance",
+  "name": "French Defense: Advance Variation",
+  "eco": "C02",
+  "category": "e4",
+  "side": "Black",
+  "level": "Intermediate",
+  "pgn": "1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6",
+  "summary": "Black allows White a space advantage, then attacks the base of White's pawn chain (d4) with ...c5, ...Nc6 and ...Qb6.",
+  "history": "Recommended by Nimzowitsch for White; Sveshnikov and Grischuk have been leading modern exponents.",
+  "notes": [
+   "White claims the centre.",
+   "The French: Black prepares ...d5 with pawn support.",
+   "White takes the full centre.",
+   "Black challenges e4 immediately.",
+   "The Advance: White gains space and locks the centre.",
+   "Black strikes at the base of the chain, d4. Attack a pawn chain at its base.",
+   "Supports d4 with a pawn.",
+   "More pressure on d4.",
+   "Defends d4 again.",
+   "The queen adds a third attacker on d4 and eyes b2."
+  ],
+  "whitePlans": [
+   "Keep d4 solid with Be2, 0-0 and a3/b4 to gain queenside space.",
+   "Kingside attack using the space from e5 (Bd3, Qe2, h4).",
+   "The Milner-Barry gambit Bd3!? giving up d4 for a lead in development."
+  ],
+  "blackPlans": [
+   "Pile up on d4: ...Nge7-f5, ...cxd4 and ...Bd7.",
+   "Undermine e5 with ...f6.",
+   "The light-squared bishop is Black's problem piece: activate it via ...Bd7-b5 or trade it."
+  ],
+  "structure": "White pawn chain d4-e5 vs Black's chain d5-e6. White plays on the kingside, Black on the queenside and in the centre.",
+  "traps": [
+   {
+    "name": "Milner-Barry Gambit",
+    "pgn": "1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. Bd3 cxd4 7. cxd4 Bd7 8. O-O Nxd4 9. Nxd4 Qxd4 10. Nc3",
+    "text": "White sacrifices the d4 pawn for rapid development. If Black's queen grabs too much (10...Qxe5?? 11. Re1), it gets trapped or the king is caught in the centre."
+   }
+  ],
+  "mistakes": [
+   "As Black, forgetting the bad c8 bishop.",
+   "As White, letting d4 fall without compensation."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "caro-kann",
+  "name": "Caro-Kann Defense: Classical Variation",
+  "eco": "B18",
+  "category": "e4",
+  "side": "Black",
+  "level": "Beginner",
+  "pgn": "1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Bf5 5. Ng3 Bg6",
+  "summary": "A solid defence: Black supports ...d5 with the c-pawn and develops the light-squared bishop before closing the pawn chain with ...e6.",
+  "history": "Named after Horatio Caro and Marcus Kann (1880s). Capablanca, Botvinnik, Karpov and Carlsen have all used it.",
+  "notes": [
+   "White claims the centre.",
+   "The Caro-Kann prepares ...d5 with the c-pawn, keeping the c8 bishop's diagonal open.",
+   "White takes the full centre.",
+   "Black challenges e4.",
+   "Defends e4 with development.",
+   "Black takes; the pawn on e4 cannot be held.",
+   "The knight recaptures in the centre.",
+   "The classical move: the bishop develops actively, outside the pawn chain, hitting the knight.",
+   "The knight retreats with tempo on the bishop.",
+   "The bishop stays on the h7-b1 diagonal; ...e6 will follow with a very solid position."
+  ],
+  "whitePlans": [
+   "h4-h5 to gain kingside space and push the bishop back, then Bd3 to trade it.",
+   "Castle queenside and use the extra central space."
+  ],
+  "blackPlans": [
+   "...Nd7, ...Ngf6, ...e6, ...Be7 and ...0-0 or ...0-0-0.",
+   "Break with ...c5 to challenge d4.",
+   "Aim for a good endgame thanks to the healthy pawn structure."
+  ],
+  "structure": "White has a d4 pawn vs Black's c6/e6 'Caro-Kann' structure; very few weaknesses for Black.",
+  "traps": [
+   {
+    "name": "Smothered mate",
+    "pgn": "1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nd7 5. Qe2 Ngf6 6. Nd6#",
+    "text": "With 4...Nd7, careless 5...Ngf6?? allows a smothered mate on d6, because the e7 pawn is pinned against the king."
+   }
+  ],
+  "mistakes": [
+   "Playing ...e6 before developing the c8 bishop locks it in.",
+   "Allowing h4-h5 to trap the bishop on g6 or h7."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "pirc-defense",
+  "name": "Pirc Defense",
+  "eco": "B07",
+  "category": "e4",
+  "side": "Black",
+  "level": "Intermediate",
+  "pgn": "1. e4 d6 2. d4 Nf6 3. Nc3 g6 4. f4 Bg7 5. Nf3 O-O",
+  "summary": "A hypermodern defence: Black lets White build a big centre, then attacks it with pieces and pawn breaks.",
+  "history": "Named after Vasja Pirc. Used by Korchnoi, Timman and others as a fighting defence.",
+  "notes": [
+   "White claims the centre.",
+   "Prepares ...Nf6 and controls e5.",
+   "White builds a two-pawn centre.",
+   "Develops and attacks e4.",
+   "Defends e4.",
+   "Prepares to fianchetto the bishop.",
+   "The Austrian Attack: White builds a huge centre with three pawns.",
+   "The bishop takes the long diagonal, aiming at d4.",
+   "Develops and supports e5.",
+   "Black castles and is ready to counter with ...c5 or ...e5."
+  ],
+  "whitePlans": [
+   "e5 to drive the f6 knight away and attack the kingside.",
+   "Castle and push the f-pawn; Qe1-h4 attacking ideas."
+  ],
+  "blackPlans": [
+   "Strike at the centre with ...c5 or ...e5.",
+   "...Na6/...Nc6 and ...Bg4 to pressure d4."
+  ],
+  "structure": "White's broad centre vs Black's fianchetto. If the centre holds White is better; if it cracks, Black's pieces become strong.",
+  "traps": [],
+  "mistakes": [
+   "Being too passive as Black: without a quick break, White's centre rolls forward.",
+   "As White, over-extending without development."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "scandinavian",
+  "name": "Scandinavian Defense",
+  "eco": "B01",
+  "category": "e4",
+  "side": "Black",
+  "level": "Beginner",
+  "pgn": "1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5 4. d4 Nf6 5. Nf3 Bf5",
+  "summary": "Black challenges e4 on move one. The queen comes out early but White's gain of tempo is limited, and Black gets a clear, easy-to-learn setup.",
+  "history": "One of the oldest recorded openings (Castellví-Vinyoles, 1475). Anand used it against Kasparov in 1995 and Carlsen has played it.",
+  "notes": [
+   "White claims the centre.",
+   "The Scandinavian: an immediate challenge to e4.",
+   "White takes.",
+   "Black recaptures with the queen.",
+   "Develops with tempo on the queen.",
+   "The queen goes to a5, pinning the c3 knight indirectly and staying active.",
+   "White takes the centre.",
+   "Develops.",
+   "Develops.",
+   "The bishop develops before ...e6, as in the Caro-Kann. Black's setup ...c6, ...e6, ...Nbd7 is very solid."
+  ],
+  "whitePlans": [
+   "Bd2 and Nd5 or Bc4 with Qe2 to gain more tempi on the queen.",
+   "Use the lead in development to attack before Black castles."
+  ],
+  "blackPlans": [
+   "...c6, ...e6, ...Nbd7, ...Bb4 and castle.",
+   "Keep the queen safe on a5 or move it to d8/c7."
+  ],
+  "structure": "Black has a 'Caro-Kann'-like structure with c6/e6; White has an extra central pawn on d4.",
+  "traps": [],
+  "mistakes": [
+   "Moving the queen again and again; Black must develop the rest of the pieces.",
+   "Allowing Bd2/Nd5 tactics against the a5 queen."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "alekhine-defense",
+  "name": "Alekhine's Defense",
+  "eco": "B02",
+  "category": "e4",
+  "side": "Black",
+  "level": "Advanced",
+  "pgn": "1. e4 Nf6 2. e5 Nd5 3. d4 d6 4. Nf3",
+  "summary": "A provocative defence: Black invites White's pawns forward, planning to undermine the over-extended centre.",
+  "history": "Introduced by Alexander Alekhine at Budapest 1921. Fischer used it in his 1972 world championship match.",
+  "notes": [
+   "White claims the centre.",
+   "Black attacks e4 immediately.",
+   "White gains space with tempo.",
+   "The knight centralises; White can keep chasing it.",
+   "White builds the centre.",
+   "Black attacks e5 at once.",
+   "The modern line: White protects e5 with a piece and develops instead of over-extending."
+  ],
+  "whitePlans": [
+   "Keep the space advantage with c4, Be2 and 0-0.",
+   "The Four Pawns Attack (c4, f4) for maximum space but more risk."
+  ],
+  "blackPlans": [
+   "...Bg4 and ...e6 to pressure d4; ...dxe5 to open lines.",
+   "...g6 and ...Bg7 to hit the centre from the side."
+  ],
+  "structure": "White space with pawns d4/e5 (and maybe c4). Black aims to make those pawns targets.",
+  "traps": [],
+  "mistakes": [
+   "As Black, leaving the knight on d5 to be chased endlessly.",
+   "As White, pushing pawns without developing."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "queens-gambit-declined",
+  "name": "Queen's Gambit Declined",
+  "eco": "D37",
+  "category": "d4",
+  "side": "Black",
+  "level": "Beginner",
+  "pgn": "1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Nf3 Be7 5. Bf4 O-O 6. e3",
+  "summary": "Black refuses the gambit pawn and holds d5 with ...e6. It is a byword for solidity and has been played in every world championship.",
+  "history": "Mainline from the late 19th century; Capablanca, Alekhine and Kramnik relied on it.",
+  "notes": [
+   "White claims the centre.",
+   "Black mirrors.",
+   "The Queen's Gambit: White offers the c-pawn to remove Black's d5 pawn.",
+   "Declined: Black supports d5 with a pawn.",
+   "Develops and adds pressure on d5.",
+   "Develops and protects d5.",
+   "Develops.",
+   "Prepares castling.",
+   "A modern alternative to Bg5: the bishop controls the c7 and e5 squares.",
+   "Black castles.",
+   "Supports d4 and opens the f1 bishop. White has a small, lasting space advantage."
+  ],
+  "whitePlans": [
+   "Minority attack: b4-b5 against Black's queenside pawns.",
+   "Central break e4 after cxd5 exchanges.",
+   "Kingside attack if Black castles and plays passively."
+  ],
+  "blackPlans": [
+   "...c5 or ...c6 with ...dxc4 and ...b5 to free the game.",
+   "Trade pieces to ease the slightly cramped position.",
+   "Free the c8 bishop, the classic QGD problem."
+  ],
+  "structure": "Carlsbad structure after cxd5 exd5: White's minority attack against Black's queenside majority.",
+  "traps": [
+   {
+    "name": "Elephant Trap",
+    "pgn": "1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. cxd5 exd5 6. Nxd5 Nxd5 7. Bxd8 Bb4+ 8. Qd2 Bxd2+ 9. Kxd2 Kxd8",
+    "text": "The pin on f6 looks like it wins the d5 pawn, but after Nxd5? Nxd5! Bxd8 Bb4+ Black wins back the queen and ends up a piece ahead."
+   }
+  ],
+  "mistakes": [
+   "As Black, leaving the c8 bishop buried behind e6.",
+   "As White, grabbing d5 into the Elephant Trap."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "queens-gambit-accepted",
+  "name": "Queen's Gambit Accepted",
+  "eco": "D27",
+  "category": "d4",
+  "side": "Black",
+  "level": "Intermediate",
+  "pgn": "1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5 6. O-O a6",
+  "summary": "Black takes the c4 pawn, not to keep it, but to gain time to strike at White's centre with ...c5.",
+  "history": "Played since the 15th century. Strong modern GMs use it as a reliable, open alternative to the QGD.",
+  "notes": [
+   "White claims the centre.",
+   "Black mirrors.",
+   "The Queen's Gambit.",
+   "Accepted. Black gives up the centre for a while.",
+   "Develops and stops ...e5.",
+   "Develops.",
+   "Prepares to regain the pawn with Bxc4.",
+   "Opens the f8 bishop.",
+   "White regains the pawn with a developed bishop.",
+   "Black strikes the centre, the key idea of the QGA.",
+   "White castles.",
+   "Prepares ...b5 to gain queenside space with tempo on the bishop."
+  ],
+  "whitePlans": [
+   "Isolated queen's pawn positions after dxc5 or ...cxd4 exd4: attack with Bd3, Qe2, Rd1 and d5.",
+   "e4 to build an ideal centre if Black is slow."
+  ],
+  "blackPlans": [
+   "...b5, ...Bb7 and ...Nbd7 with comfortable development.",
+   "Blockade an isolated d4 pawn with a knight on d5."
+  ],
+  "structure": "Often White gets an isolated queen's pawn (IQP) after central exchanges: dynamic for White, a long-term target for Black.",
+  "traps": [
+   {
+    "name": "Trying to keep the pawn",
+    "pgn": "1. d4 d5 2. c4 dxc4 3. e3 b5 4. a4 c6 5. axb5 cxb5 6. Qf3",
+    "text": "Defending c4 with ...b5 usually fails: a4 undermines it and Qf3 hits the a8 rook."
+   }
+  ],
+  "mistakes": [
+   "Holding the c4 pawn with ...b5 too early.",
+   "Delaying ...c5 lets White build an ideal centre with e4."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "slav-defense",
+  "name": "Slav Defense",
+  "eco": "D15",
+  "category": "d4",
+  "side": "Black",
+  "level": "Intermediate",
+  "pgn": "1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bf5",
+  "summary": "Black protects d5 with the c-pawn, keeping the c8 bishop free. Very solid and popular at every level.",
+  "history": "Analysed by Slavic players such as Alapin and Bohatirchuk; it was a main weapon in the Euwe-Alekhine matches.",
+  "notes": [
+   "White claims the centre.",
+   "Black mirrors.",
+   "The Queen's Gambit.",
+   "The Slav: supports d5 while keeping the c8 bishop's diagonal open.",
+   "Develops.",
+   "Develops.",
+   "Develops and adds pressure.",
+   "Black takes the c4 pawn, threatening to hold it with ...b5.",
+   "Prevents ...b5.",
+   "The bishop develops actively before ...e6."
+  ],
+  "whitePlans": [
+   "e3 and Bxc4 to regain the pawn, then e4 with gain of tempo.",
+   "Ne5 and f3 for a big centre."
+  ],
+  "blackPlans": [
+   "...e6, ...Bb4, ...Nbd7 and ...0-0 with a sound position.",
+   "Hold the light squares and break with ...c5 or ...e5."
+  ],
+  "structure": "Black's c6/d5 or c6/e6 structure; White has more central space but no clear targets.",
+  "traps": [],
+  "mistakes": [
+   "Taking on c4 and trying to hold it with ...b5 after a4.",
+   "Developing the bishop too late."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "kings-indian",
+  "name": "King's Indian Defense",
+  "eco": "E97",
+  "category": "d4",
+  "side": "Black",
+  "level": "Advanced",
+  "pgn": "1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. O-O Nc6 8. d5 Ne7",
+  "summary": "A dynamic hypermodern defence: Black allows a big centre, closes it, and launches a kingside pawn storm while White attacks on the queenside.",
+  "history": "Made famous by Bronstein, Fischer and Kasparov. Kasparov's King's Indian wins are some of the most famous attacking games ever.",
+  "notes": [
+   "White claims the centre.",
+   "Develops and controls e4.",
+   "White grabs more central space.",
+   "Prepares the fianchetto.",
+   "Develops.",
+   "The bishop on the long diagonal.",
+   "White builds a huge centre.",
+   "Controls e5 and prepares ...e5.",
+   "Develops.",
+   "Black castles.",
+   "Develops quietly (Classical variation).",
+   "Black strikes at the centre.",
+   "White castles.",
+   "Black increases the pressure on d4.",
+   "White closes the centre and gains space.",
+   "The knight reroutes to the kingside to support ...f5."
+  ],
+  "whitePlans": [
+   "Queenside attack: b4, c5, Nd2-c4 and a breakthrough on the c-file.",
+   "Keep the kingside closed and defend with f3 and g4 when needed."
+  ],
+  "blackPlans": [
+   "The kingside storm: ...Nd7 or ...Ne8, ...f5, ...f4, ...g5, ...g4.",
+   "Sacrifice on the kingside to reach White's king before White's queenside attack lands."
+  ],
+  "structure": "Locked centre (d5/e4 vs d6/e5): White plays on the queenside, Black on the kingside. A race.",
+  "traps": [],
+  "mistakes": [
+   "As Black, slow play: the queenside attack arrives first.",
+   "As White, opening the kingside for Black's pieces."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "nimzo-indian",
+  "name": "Nimzo-Indian Defense",
+  "eco": "E32",
+  "category": "d4",
+  "side": "Black",
+  "level": "Intermediate",
+  "pgn": "1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 O-O 5. a3 Bxc3+ 6. Qxc3",
+  "summary": "Black pins the c3 knight to stop e4. Black often gives up the bishop pair for a good structure and control of e4.",
+  "history": "Developed by Aron Nimzowitsch in the 1920s. Considered one of Black's most respected defences to 1. d4.",
+  "notes": [
+   "White claims the centre.",
+   "Develops and controls e4.",
+   "Space on the queenside.",
+   "Opens the f8 bishop.",
+   "Develops and prepares e4.",
+   "The Nimzo pin: the c3 knight can no longer support e4.",
+   "The Classical: White defends c3 with the queen to avoid doubled pawns.",
+   "Black castles.",
+   "White asks the bishop to take a decision.",
+   "Black gives up the bishop pair to damage White's development.",
+   "White has the two bishops; Black has quick development and control of e4."
+  ],
+  "whitePlans": [
+   "Use the bishop pair; Bg5, e3, Nf3 and slowly open the position.",
+   "Central expansion with f3 and e4."
+  ],
+  "blackPlans": [
+   "...b6 and ...Bb7 to control e4, or ...d5 and ...c5 to challenge the centre.",
+   "Keep the position closed so the knights beat the bishops."
+  ],
+  "structure": "Many structures: White's bishops and centre vs Black's control of light squares.",
+  "traps": [],
+  "mistakes": [
+   "As Black, opening the position for White's bishops.",
+   "As White, falling behind in development while preserving the bishops."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "grunfeld",
+  "name": "Grünfeld Defense: Exchange Variation",
+  "eco": "D85",
+  "category": "d4",
+  "side": "Black",
+  "level": "Advanced",
+  "pgn": "1. d4 Nf6 2. c4 g6 3. Nc3 d5 4. cxd5 Nxd5 5. e4 Nxc3 6. bxc3 Bg7",
+  "summary": "Black challenges White's centre immediately with ...d5, then attacks the big pawn centre with the g7 bishop and ...c5.",
+  "history": "Introduced by Ernst Grünfeld in 1922. A key weapon of Fischer and Kasparov, and of top engines.",
+  "notes": [
+   "White claims the centre.",
+   "Develops.",
+   "Space.",
+   "Prepares the fianchetto.",
+   "Develops.",
+   "The Grünfeld: Black hits the centre at once.",
+   "White exchanges.",
+   "Recapturing with the knight.",
+   "White builds a big centre with tempo.",
+   "Trading knights.",
+   "Recapturing towards the centre.",
+   "The bishop aims at c3 and d4. Black will hit the centre with ...c5 and ...Nc6."
+  ],
+  "whitePlans": [
+   "Hold the centre with Be3, Rc1, Nf3 or Ne2.",
+   "d5 to gain space and cramp Black."
+  ],
+  "blackPlans": [
+   "...c5, ...Nc6, ...Qa5 and ...Bg4 to attack d4.",
+   "Trade into an endgame where Black's queenside majority shines."
+  ],
+  "structure": "White's c3/d4/e4 centre vs Black's pressure from g7 and the c5 break.",
+  "traps": [],
+  "mistakes": [
+   "As Black, being slow with ...c5.",
+   "As White, letting the centre be traded off without gaining anything."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "catalan",
+  "name": "Catalan Opening",
+  "eco": "E04",
+  "category": "d4",
+  "side": "White",
+  "level": "Advanced",
+  "pgn": "1. d4 Nf6 2. c4 e6 3. g3 d5 4. Bg2 dxc4 5. Nf3",
+  "summary": "A Queen's Gambit with a kingside fianchetto: the g2 bishop pressures the long diagonal and Black's queenside for many moves.",
+  "history": "Named after a 1929 tournament in Barcelona. Kramnik and Carlsen made it a world-championship weapon.",
+  "notes": [
+   "White claims the centre.",
+   "Develops.",
+   "Space.",
+   "Opens the f8 bishop.",
+   "The Catalan fianchetto.",
+   "Black supports the centre.",
+   "The bishop on g2 targets d5, b7 and a8.",
+   "The Open Catalan: Black grabs c4.",
+   "Develops; White will regain c4 with Qa4+ or Qc2, often with a long-term edge."
+  ],
+  "whitePlans": [
+   "Regain the pawn (Qa4+, Qc2, Ne5) and press on the long diagonal.",
+   "Long-term pressure on the c-file and queenside."
+  ],
+  "blackPlans": [
+   "Hold the pawn with ...a6 and ...b5, or return it for easy development.",
+   "Free the c8 bishop with ...b6/...Bb7 or ...c5."
+  ],
+  "structure": "White's g2 bishop dominates the long diagonal; Black's queenside can become weak.",
+  "traps": [],
+  "mistakes": [
+   "As Black, leaving the queenside undeveloped while holding the pawn.",
+   "As White, rushing to regain the pawn at the cost of development."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "dutch-defense",
+  "name": "Dutch Defense: Leningrad Variation",
+  "eco": "A87",
+  "category": "d4",
+  "side": "Black",
+  "level": "Advanced",
+  "pgn": "1. d4 f5 2. g3 Nf6 3. Bg2 g6 4. Nf3 Bg7 5. O-O O-O 6. c4 d6",
+  "summary": "An ambitious defence: Black controls e4 with the f-pawn and plays for a kingside attack, combining Dutch and King's Indian ideas.",
+  "history": "The Leningrad system was developed by Soviet players in the 1950s. Played by Short, Nakamura and Carlsen at times.",
+  "notes": [
+   "White claims the centre.",
+   "The Dutch: Black controls e4 with a wing pawn.",
+   "White prepares a fianchetto.",
+   "Develops.",
+   "The bishop targets the e4 square and Black's queenside.",
+   "Prepares Black's own fianchetto.",
+   "Develops.",
+   "The Leningrad bishop.",
+   "Castles.",
+   "Castles.",
+   "Gains space.",
+   "Prepares ...e5 and ...Qe8-h5 ideas."
+  ],
+  "whitePlans": [
+   "Nc3, d5 and b4 to gain queenside space.",
+   "Exploit the weakened e6 square and the light squares around Black's king."
+  ],
+  "blackPlans": [
+   "...e5 break, often with ...Nc6 or ...Qe8.",
+   "Kingside attack with ...Qe8-h5 and ...f4."
+  ],
+  "structure": "Black's f5/d6/g6 vs White's d4/c4 with the g2 bishop.",
+  "traps": [
+   {
+    "name": "Staunton Gambit danger",
+    "pgn": "1. d4 f5 2. e4 fxe4 3. Nc3 Nf6 4. Bg5 c6 5. f3",
+    "text": "The Staunton Gambit gives up a pawn to open the f-file; Black must be careful with the weakened e8-h5 diagonal."
+   }
+  ],
+  "mistakes": [
+   "Ignoring the e8-h5 diagonal: Qh5+ ideas punish ...f5 setups.",
+   "Being too slow with ...e5."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "english-opening",
+  "name": "English Opening: Symmetrical Variation",
+  "eco": "A30",
+  "category": "flank",
+  "side": "White",
+  "level": "Intermediate",
+  "pgn": "1. c4 c5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. Nf3",
+  "summary": "A flexible flank opening: White controls d5 from the side and often fianchettoes on the kingside. It can transpose into many structures.",
+  "history": "Named after Howard Staunton's games in the 1843 match. Botvinnik, Fischer and Kasparov used it as a strategic weapon.",
+  "notes": [
+   "The English: controls d5 from the side.",
+   "Symmetrical reply.",
+   "Develops and controls d5.",
+   "Develops.",
+   "Prepares the fianchetto.",
+   "Mirrors.",
+   "The bishop on the long diagonal.",
+   "Mirrors.",
+   "Develops; d4 or e3 and d4 can follow."
+  ],
+  "whitePlans": [
+   "Queenside expansion: Rb1, a3 and b4.",
+   "A central break with d4, opening the long diagonal."
+  ],
+  "blackPlans": [
+   "Symmetrical play: ...e6, ...Nge7 and ...d5.",
+   "The Botvinnik setup with ...e5 and ...Nge7 for kingside space."
+  ],
+  "structure": "Mirror-image structures with long diagonals; small advantages in tempo matter.",
+  "traps": [],
+  "mistakes": [
+   "Copying White's moves too long: at some point symmetry favours the side to move.",
+   "Neglecting the d5 square."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "reti-opening",
+  "name": "Réti Opening",
+  "eco": "A09",
+  "category": "flank",
+  "side": "White",
+  "level": "Intermediate",
+  "pgn": "1. Nf3 d5 2. c4 e6 3. g3 Nf6 4. Bg2 Be7 5. O-O",
+  "summary": "A hypermodern opening: White attacks the centre from the flanks instead of occupying it.",
+  "history": "Introduced by Richard Réti in the 1920s; his win over Capablanca in 1924 made it famous.",
+  "notes": [
+   "The Réti: develops and controls d4 and e5.",
+   "Black takes the centre.",
+   "Attacks d5 from the side.",
+   "Supports d5.",
+   "Prepares the fianchetto.",
+   "Develops.",
+   "The bishop on the long diagonal pressures d5.",
+   "Develops.",
+   "White castles; b3/Bb2 or d4 can follow."
+  ],
+  "whitePlans": [
+   "Double fianchetto with b3, Bb2.",
+   "Pressure on d5 and the queenside; transpositions into the Catalan."
+  ],
+  "blackPlans": [
+   "Hold d5 with ...c6 or ...e6; develop ...Be7, ...0-0, ...c5.",
+   "Grab space in the centre if White is slow."
+  ],
+  "structure": "Flexible; often a Catalan or English type structure.",
+  "traps": [],
+  "mistakes": [
+   "As White, being too passive and letting Black build a big centre for free.",
+   "As Black, over-extending the centre."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "kings-indian-attack",
+  "name": "King's Indian Attack",
+  "eco": "A07",
+  "category": "flank",
+  "side": "White",
+  "level": "Beginner",
+  "pgn": "1. Nf3 d5 2. g3 Nf6 3. Bg2 e6 4. O-O Be7 5. d3 O-O 6. Nbd2 c5 7. e4",
+  "summary": "A system opening: White sets up Nf3, g3, Bg2, 0-0, d3, Nbd2 and e4, then attacks on the kingside. Little theory, clear plans.",
+  "history": "Played by Fischer for many years, especially against the French and Sicilian.",
+  "notes": [
+   "Develops.",
+   "Black takes the centre.",
+   "Prepares the fianchetto.",
+   "Develops.",
+   "The bishop on the long diagonal.",
+   "A solid French-like setup.",
+   "White castles.",
+   "Develops.",
+   "Prepares e4.",
+   "Black castles.",
+   "Supports e4.",
+   "Gains queenside space.",
+   "White strikes in the centre; e5 will often follow to cramp Black."
+  ],
+  "whitePlans": [
+   "e5, Re1, Nf1, h4 and a kingside attack.",
+   "Keep the centre closed and push on the kingside."
+  ],
+  "blackPlans": [
+   "Queenside expansion with ...b5, ...b4 and ...a5.",
+   "Strike in the centre with ...dxe4 or ...d4 when ready."
+  ],
+  "structure": "Reversed King's Indian: White plays on the kingside, Black on the queenside.",
+  "traps": [],
+  "mistakes": [
+   "As White, ignoring Black's queenside attack.",
+   "As Black, castling into White's kingside storm without counterplay."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "benko-gambit",
+  "name": "Benko Gambit",
+  "eco": "A57",
+  "category": "d4",
+  "side": "Black",
+  "level": "Advanced",
+  "pgn": "1. d4 Nf6 2. c4 c5 3. d5 b5 4. cxb5 a6 5. bxa6 Bxa6",
+  "summary": "Black gives up a pawn for long-term queenside pressure along the a- and b-files. A positional gambit.",
+  "history": "Promoted by Pal Benko in the 1960s and 70s.",
+  "notes": [
+   "White claims the centre.",
+   "Develops.",
+   "Space.",
+   "Challenges d4.",
+   "White gains space.",
+   "The Benko Gambit.",
+   "White accepts.",
+   "Black offers another pawn to open lines.",
+   "White takes.",
+   "Black develops the bishop with tempo; the a- and b-files are now open for Black's rooks."
+  ],
+  "whitePlans": [
+   "Consolidate with e4, Nc3 and kingside castling.",
+   "Return the pawn at the right moment to neutralise the pressure."
+  ],
+  "blackPlans": [
+   "...g6, ...Bg7, ...0-0, ...Qa5 and rooks on a8/b8.",
+   "Pressure on a2 and b2, often winning back the pawn in the endgame."
+  ],
+  "structure": "Open a- and b-files for Black; White has an extra pawn on the queenside and a central pawn on d5.",
+  "traps": [],
+  "mistakes": [
+   "As Black, trading too many pieces without regaining the pawn.",
+   "As White, passive play that gives Black free queenside pressure."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "queens-indian",
+  "name": "Queen's Indian Defense",
+  "eco": "E15",
+  "category": "d4",
+  "side": "Black",
+  "level": "Intermediate",
+  "pgn": "1. d4 Nf6 2. c4 e6 3. Nf3 b6 4. g3 Ba6",
+  "summary": "Black controls e4 with a queenside fianchetto. The modern 4...Ba6 hits c4 and forces White to commit.",
+  "history": "Popularised by Nimzowitsch; Karpov and Anand played it at the top level.",
+  "notes": [
+   "White claims the centre.",
+   "Develops.",
+   "Space.",
+   "Opens the f8 bishop.",
+   "Develops and avoids the Nimzo pin.",
+   "Prepares the queenside fianchetto.",
+   "White fianchettoes too.",
+   "Nimzowitsch's idea: the bishop hits c4."
+  ],
+  "whitePlans": [
+   "b3 to defend c4, then Bg2, 0-0 and Nc3.",
+   "Central expansion with e4 if Black allows it."
+  ],
+  "blackPlans": [
+   "...Bb4+ and ...Be7, then ...c6 and ...d5.",
+   "Control the light squares, especially e4."
+  ],
+  "structure": "Black's fianchetto on the queenside vs White's g2 bishop; balanced and positional.",
+  "traps": [],
+  "mistakes": [
+   "As White, letting the c4 pawn fall.",
+   "As Black, allowing a free e4 push."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "danish-gambit",
+  "name": "Danish Gambit",
+  "eco": "C21",
+  "category": "e4",
+  "side": "White",
+  "level": "Beginner",
+  "pgn": "1. e4 e5 2. d4 exd4 3. c3 dxc3 4. Bc4 cxb2 5. Bxb2",
+  "summary": "White sacrifices two pawns for two powerful bishops aimed at Black's kingside. Great for learning attacking chess.",
+  "history": "Popular in Denmark and Scandinavia in the 19th century.",
+  "notes": [
+   "White claims the centre.",
+   "Black mirrors.",
+   "The Centre Game idea: open the position.",
+   "Black takes.",
+   "The Danish: another pawn offered.",
+   "Black takes.",
+   "And a third pawn: develops the bishop aiming at f7.",
+   "Black grabs the b2 pawn.",
+   "White's two bishops are aimed at Black's king; Black is two pawns up but behind in development."
+  ],
+  "whitePlans": [
+   "Fast development: Nf3, Nc3, Qb3 and 0-0 with pressure on f7 and g7.",
+   "Open the centre with e5 before Black castles."
+  ],
+  "blackPlans": [
+   "Return material with ...d5! to stop the attack (the Schlechter Defence).",
+   "Develop quickly and castle."
+  ],
+  "structure": "Open game with White's bishops on c4 and b2 against Black's kingside.",
+  "traps": [
+   {
+    "name": "Bishops' attack with 6. e5",
+    "pgn": "1. e4 e5 2. d4 exd4 3. c3 dxc3 4. Bc4 cxb2 5. Bxb2 Nf6 6. e5 Bb4+ 7. Kf1 d5 8. Bb5+",
+    "text": "A sharp line where both bishops and the e5 pawn create threats; Black's best defence returns material with ...d5."
+   }
+  ],
+  "mistakes": [
+   "As Black, holding on to the pawns instead of developing.",
+   "As White, going for slow moves; the gambit only works with speed."
+  ],
+  "keyIdeas": [],
+  "source": null
+ },
+ {
+  "id": "englund-gambit",
+  "name": "Englund Gambit",
+  "eco": "A40",
+  "category": "d4",
+  "side": "Black",
+  "level": "Beginner",
+  "pgn": "1. d4 e5 2. dxe5 Nc6 3. Nf3 Qe7 4. Bf4 Qb4+ 5. Bd2 Qxb2",
+  "summary": "A tricky gambit against 1. d4 that sets traps for unprepared opponents. Objectively dubious but instructive.",
+  "history": "Named after Fritz Englund. A club-level surprise weapon.",
+  "notes": [
+   "White claims the centre.",
+   "The Englund Gambit offers the e-pawn.",
+   "White accepts.",
+   "Develops with an attack on e5.",
+   "Defends e5.",
+   "The queen hits e5 and sets the trap.",
+   "Develops and defends e5.",
+   "Check, forking the king and the b2 pawn.",
+   "The natural block — and the trap is set.",
+   "Black grabs b2. Now the natural 6. Bc3? runs into 6...Bb4! 7. Qd2 Bxc3 8. Qxc3 Qc1# (see Traps). The correct reply is 6. Nc3!, keeping a clear advantage."
+  ],
+  "whitePlans": [
+   "6. Nc3 or 6. Bc3 handled correctly keeps White's extra material and a big lead.",
+   "Develop simply and do not fear the queen raid."
+  ],
+  "blackPlans": [
+   "Set traps on the a1-h8 and c1 squares.",
+   "If White avoids the traps, Black is just worse; switch to development."
+  ],
+  "structure": "Open game with White's extra pawn on e5.",
+  "traps": [
+   {
+    "name": "The Englund mate",
+    "pgn": "1. d4 e5 2. dxe5 Nc6 3. Nf3 Qe7 4. Bf4 Qb4+ 5. Bd2 Qxb2 6. Bc3 Bb4 7. Qd2 Bxc3 8. Qxc3 Qc1#",
+    "text": "White's natural moves lead to a back-rank queen mate on c1."
+   }
+  ],
+  "mistakes": [
+   "As White, playing Bc3 and Qd2 without checking ...Qc1.",
+   "As Black, playing it against strong players who know the refutation."
+  ],
+  "keyIdeas": [],
+  "source": null
+ }
+]

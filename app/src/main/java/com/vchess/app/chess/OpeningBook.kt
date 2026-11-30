@@ -19,9 +19,16 @@ object OpeningBook {
 
     fun init(context: Context) {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            byPosition = runCatching { load(context.assets.open("openings.tsv").bufferedReader().readText()) }.getOrDefault(emptyMap())
+            val tsv = runCatching { context.assets.open("openings.tsv").bufferedReader().readText() }.getOrDefault("")
+            byPosition = load(tsv)
+            OpeningLibrary.setCatalog(parseLines(tsv))
         }
     }
+
+    /** Every named line with its moves (column 5 of openings.tsv), in file order. */
+    fun parseLines(tsv: String): List<CatalogLine> = tsv.lineSequence().mapNotNull { line ->
+        val c = line.split('\t'); if (c.size < 5) null else CatalogLine(0, c[1], c[2], c[4].split(' ').filter { it.isNotBlank() })
+    }.mapIndexed { i, l -> l.copy(index = i) }.toList()
 
     fun load(tsv: String): Map<String, Opening> = tsv.lineSequence().mapNotNull { line ->
         val c = line.split('\t'); if (c.size < 3) null else c[0] to Opening(c[1], c[2])

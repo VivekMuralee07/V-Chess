@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Person
@@ -53,6 +54,9 @@ import com.vchess.app.ui.screens.GameScreen
 import com.vchess.app.ui.screens.HistoryScreen
 import com.vchess.app.ui.screens.LearnScreen
 import com.vchess.app.ui.screens.OnlineScreen
+import com.vchess.app.ui.screens.OpeningStudyScreen
+import com.vchess.app.ui.screens.OpeningsScreen
+import com.vchess.app.openings.OpeningStudyViewModel
 import com.vchess.app.ui.screens.PlayScreen
 import com.vchess.app.ui.screens.ProfileScreen
 import com.vchess.app.ui.screens.PuzzleScreen
@@ -83,6 +87,7 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 private val tabs = listOf(
     Tab("play", "Play", Icons.Filled.PlayCircle),
     Tab("puzzles", "Puzzles", Icons.Filled.Extension),
+    Tab("openings", "Openings", Icons.AutoMirrored.Filled.MenuBook),
     Tab("stats", "Stats", Icons.Filled.BarChart),
     Tab("learn", "Learn", Icons.Filled.School),
     Tab("profile", "Profile", Icons.Filled.Person),
@@ -130,6 +135,7 @@ fun AppRoot() {
                         onResume = { saved -> if (gameVm.resume(saved)) startGame() else ActiveGameStore.clear() })
                 }
                 composable("puzzles") { PuzzleScreen(puzzleVm, onBack = null) }
+                composable("openings") { OpeningsScreen(open = { key -> go("opening/$key") }) }
                 composable("stats") { StatsScreen(onBack = null) }
                 composable("learn") { LearnScreen(go = ::go, selectTab = ::selectTab) }
                 composable("profile") { ProfileScreen(go = ::go, selectTab = ::selectTab) }
@@ -145,6 +151,10 @@ fun AppRoot() {
                 composable("tutorial/{page}", arguments = listOf(navArgument("page") { type = NavType.IntType })) { entry ->
                     TutorialScreen(startPage = entry.arguments?.getInt("page") ?: 0) { nav.popBackStack() }
                 }
+                composable("opening/{key}", arguments = listOf(navArgument("key") { type = NavType.StringType })) { entry ->
+                    val studyVm: OpeningStudyViewModel = viewModel()
+                    OpeningStudyScreen(studyVm, entry.arguments?.getString("key") ?: "", onBack = { nav.popBackStack() }) { key -> go("opening/$key") }
+                }
                 composable("settings") { SettingsScreen { nav.popBackStack() } }
             }
         }
@@ -154,7 +164,7 @@ fun AppRoot() {
                 tabs.forEach { t ->
                     NavigationBarItem(
                         selected = route == t.route, onClick = { selectTab(t.route) },
-                        icon = { Icon(t.icon, t.label) }, label = { Text(t.label) },
+                        icon = { Icon(t.icon, t.label) }, label = { Text(t.label, maxLines = 1, softWrap = false, fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp)) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = VColors.Accent, selectedTextColor = VColors.Accent,
                             indicatorColor = VColors.AccentSoft, unselectedIconColor = VColors.TextDim, unselectedTextColor = VColors.TextDim),

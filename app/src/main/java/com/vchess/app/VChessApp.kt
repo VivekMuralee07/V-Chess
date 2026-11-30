@@ -19,6 +19,7 @@ class VChessApp : Application() {
         Ratings.init(this)   // after SavedGames: first run backfills from saved games
         com.vchess.app.data.ActiveGameStore.init(this)
         com.vchess.app.chess.OpeningBook.init(this)
+        com.vchess.app.chess.OpeningLibrary.init(this)
         PuzzleRepository.init(this)
         SoundFx.init(this)
         warmUpGraphics()
