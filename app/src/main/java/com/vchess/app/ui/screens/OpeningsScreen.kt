@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -31,7 +32,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,15 +45,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vchess.app.chess.CatalogLine
-import com.vchess.app.chess.ChessModel
 import com.vchess.app.chess.ExplainedOpening
 import com.vchess.app.chess.OpeningLibrary
-import com.vchess.app.chess.sqIndex
-import com.vchess.app.data.Prefs
-import com.vchess.app.ui.board.BoardThemes
-import com.vchess.app.ui.board.ChessBoard
-import com.vchess.app.ui.board.PieceThemes
-import com.vchess.app.ui.components.GlassCard
 import com.vchess.app.ui.theme.VColors
 
 private val filters = listOf("All", "1.e4", "1.d4", "Flank", "For White", "For Black")
@@ -114,7 +107,7 @@ fun OpeningsScreen(open: (String) -> Unit) {
         }
         items(shownGuides, key = { "g" + it.id }) { g ->
             GuideCard(g, g.id in mastered) { open("g:${g.id}") }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(4.dp))
         }
         item {
             Spacer(Modifier.height(14.dp))
@@ -157,34 +150,18 @@ private fun FilterPill(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** Lightweight row (no board thumbnail) so the long list scrolls smoothly. */
 @Composable
 private fun GuideCard(g: ExplainedOpening, mastered: Boolean, onClick: () -> Unit) {
-    val settings by Prefs.settings.collectAsState()
-    val (pieces, last) = remember(g.id) {
-        val m = ChessModel(); ChessModel.sanListToUci(g.sans)?.forEach { m.play(it) }
-        m.pieces() to m.lastPly?.let { sqIndex(it.move.from) to sqIndex(it.move.to) }
-    }
-    GlassCard(Modifier.fillMaxWidth(), onClick = onClick) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(84.dp)) {
-                ChessBoard(pieces, boardTheme = BoardThemes.of(settings.boardTheme), pieceTheme = PieceThemes.of(settings.pieceTheme),
-                    flipped = g.side == "Black", lastMove = last, showCoords = false, interactive = false, framed = false, animMs = 0)
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(g.name, color = VColors.Text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.weight(1f, fill = false),
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (mastered) { Spacer(Modifier.width(4.dp)); Icon(Icons.Filled.CheckCircle, "Mastered", tint = VColors.Good, modifier = Modifier.size(16.dp)) }
-                }
-                Spacer(Modifier.height(3.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Tag(g.eco); Tag("for ${g.side}"); Tag(g.level)
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(g.summary, color = VColors.TextDim, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp)
-            }
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(VColors.Surface)
+        .border(1.dp, VColors.Outline, RoundedCornerShape(10.dp)).clickable(onClick = onClick)
+        .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(g.name, color = VColors.Text, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${g.eco} · for ${g.side} · ${g.level}", color = VColors.TextDim, fontSize = 12.sp)
         }
+        if (mastered) Icon(Icons.Filled.CheckCircle, "Mastered", tint = VColors.Good, modifier = Modifier.padding(start = 8.dp).size(18.dp))
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = VColors.TextDim, modifier = Modifier.padding(start = 4.dp))
     }
 }
 
