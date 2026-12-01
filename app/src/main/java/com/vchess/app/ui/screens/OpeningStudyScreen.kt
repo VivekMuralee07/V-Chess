@@ -68,6 +68,7 @@ import com.vchess.app.ui.board.SquareMark
 import com.vchess.app.ui.components.EvalBar
 import com.vchess.app.ui.components.EvalGraph
 import com.vchess.app.ui.components.GlowButton
+import com.vchess.app.ui.components.screenBackground
 import com.vchess.app.ui.theme.VColors
 import io.github.alluhemanth.chess.core.piece.PieceColor
 
@@ -76,7 +77,7 @@ import io.github.alluhemanth.chess.core.piece.PieceColor
 fun OpeningStudyScreen(vm: OpeningStudyViewModel, key: String, onBack: () -> Unit, open: (String) -> Unit) {
     LaunchedEffect(key) { vm.load(key) }
     val line = vm.line
-    Column(Modifier.fillMaxSize().background(VColors.Bg).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().screenBackground().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = VColors.Text) }
             Column(Modifier.weight(1f)) {

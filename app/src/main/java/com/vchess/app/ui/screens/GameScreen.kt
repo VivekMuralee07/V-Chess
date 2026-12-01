@@ -103,6 +103,7 @@ import com.vchess.app.ui.components.PieceIcon
 import com.vchess.app.ui.components.PlayerAvatar
 import com.vchess.app.ui.components.PlayerStrip
 import com.vchess.app.ui.components.ThinkingDots
+import com.vchess.app.ui.components.screenBackground
 import com.vchess.app.ui.theme.VColors
 import io.github.alluhemanth.chess.core.piece.PieceColor
 import io.github.alluhemanth.chess.core.piece.PieceType
@@ -147,7 +148,7 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit, onReview: (Long) -> Unit) 
     }
     val onAssist: (() -> Unit) -> Unit = { action -> if (vm.assistanceCostsRating) pendingAssist = action else action() }
 
-    Box(Modifier.fillMaxSize().background(VColors.Bg)) {
+    Box(Modifier.fillMaxSize().screenBackground()) {
         BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             val wide = maxWidth > maxHeight * 1.05f || maxWidth >= 720.dp
             if (wide) {

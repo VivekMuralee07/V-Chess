@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.vchess.app.chess.CatalogLine
 import com.vchess.app.chess.ExplainedOpening
 import com.vchess.app.chess.OpeningLibrary
+import com.vchess.app.ui.components.screenBackground
 import com.vchess.app.ui.theme.VColors
 
 private val filters = listOf("All", "1.e4", "1.d4", "Flank", "For White", "For Black")
@@ -80,7 +81,7 @@ fun OpeningsScreen(open: (String) -> Unit) {
         if (q.length < 2) emptyList() else catalog.filter { it.matches(filter) && (it.name.contains(q, true) || it.eco.equals(q, true)) }.take(300)
     }
 
-    LazyColumn(Modifier.fillMaxSize().background(VColors.Bg).statusBarsPadding(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize().screenBackground().statusBarsPadding(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
         item {
             Text("Openings", color = VColors.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold)
             Text("${guides.size} explained guides · ${"%,d".format(catalog.size)} named lines · Stockfish + AI review",

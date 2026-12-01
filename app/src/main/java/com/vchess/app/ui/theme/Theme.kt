@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -36,6 +37,7 @@ data class Palette(
     val bad: Color,
     val warn: Color,
     val info: Color,
+    val colorful: Boolean = false,
 )
 
 val DarkPalette = Palette(
@@ -53,6 +55,26 @@ val LightPalette = Palette(
     accent = Color(0xFF2F6BFF), onAccent = Color(0xFFFFFFFF), accentSoft = Color(0xFFE3ECFF),
     good = Color(0xFF16A35A), bad = Color(0xFFD93A3A), warn = Color(0xFFC77700), info = Color(0xFF0284C7),
 )
+
+/** Vibrant theme: deep violet gradient background, translucent cards, multi-colour accents. */
+val ColorfulPalette = Palette(
+    dark = true,
+    bg = Color(0xFF1A0E3A), surface = Color(0xD92A1A5C), surfaceHi = Color(0xE63A2878), outline = Color(0x80A78BFA),
+    text = Color(0xFFFFFFFF), textDim = Color(0xFFCABFF5),
+    accent = Color(0xFFFF4FA3), onAccent = Color(0xFFFFFFFF), accentSoft = Color(0xFF55205F),
+    good = Color(0xFF3BE38B), bad = Color(0xFFFF5C6C), warn = Color(0xFFFFB547), info = Color(0xFF35D0FF),
+    colorful = true,
+)
+
+/** Accent colours handed out to tiles, chips and icons in the Colorful theme. */
+val Rainbow = listOf(Color(0xFFFF4FA3), Color(0xFF35D0FF), Color(0xFFFFB547), Color(0xFF3BE38B), Color(0xFFA78BFA), Color(0xFFFF7A45))
+
+fun paletteFor(themeMode: String, systemDark: Boolean): Palette = when (themeMode) {
+    "light" -> LightPalette
+    "colorful" -> ColorfulPalette
+    "system" -> if (systemDark) DarkPalette else LightPalette
+    else -> DarkPalette
+}
 
 /**
  * Semantic colours. Older call sites use the historic names (Gold, Teal, Ink...), which now map to
@@ -87,11 +109,22 @@ object VColors {
     val Good get() = palette.good
     val Bad get() = palette.bad
 
-    // Solid fills (clean modern: no gradients); kept as brushes for existing call sites.
-    val goldBrush: Brush get() = Brush.linearGradient(listOf(palette.accent, palette.accent))
-    val emberBrush: Brush get() = Brush.linearGradient(listOf(palette.bad, palette.bad))
-    val tealBrush: Brush get() = Brush.linearGradient(listOf(palette.surfaceHi, palette.surfaceHi))
-    val violetBrush: Brush get() = Brush.linearGradient(listOf(palette.accent, palette.accent))
+    val colorful get() = palette.colorful
+    /** Per-item accent: rainbow colours in the Colorful theme, the single accent otherwise. */
+    fun tint(i: Int): Color = if (palette.colorful) Rainbow[((i % Rainbow.size) + Rainbow.size) % Rainbow.size] else palette.accent
+
+    /** Full-screen background: solid, or the violet gradient in the Colorful theme. */
+    val screenBrush: Brush get() = if (palette.colorful)
+        Brush.linearGradient(listOf(Color(0xFF2B0F55), Color(0xFF1A0E3A), Color(0xFF0B2A4F)), androidx.compose.ui.geometry.Offset.Zero,
+            androidx.compose.ui.geometry.Offset(1200f, 2600f))
+    else Brush.linearGradient(listOf(palette.bg, palette.bg))
+
+    // Clean modern uses solid fills; the Colorful theme uses vivid gradients.
+    private fun grad(a: Color, b: Color, solid: Color) = if (palette.colorful) Brush.linearGradient(listOf(a, b)) else Brush.linearGradient(listOf(solid, solid))
+    val goldBrush: Brush get() = grad(Color(0xFFFF4FA3), Color(0xFFFF8A3D), palette.accent)
+    val emberBrush: Brush get() = grad(Color(0xFFFF5C6C), Color(0xFFFF8A3D), palette.bad)
+    val tealBrush: Brush get() = grad(Color(0xFF35D0FF), Color(0xFF5B6CFF), palette.surfaceHi)
+    val violetBrush: Brush get() = grad(Color(0xFFA78BFA), Color(0xFFFF4FA3), palette.accent)
     val neutralBrush: Brush get() = Brush.linearGradient(listOf(palette.surfaceHi, palette.surfaceHi))
 }
 
@@ -107,12 +140,14 @@ private val typography = Typography(
     labelLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
 )
 
-/** themeMode: "system" | "light" | "dark". */
+/** themeMode: "system" | "light" | "dark" | "colorful". */
 @Composable
 fun VChessTheme(themeMode: String = "dark", content: @Composable () -> Unit) {
-    val dark = when (themeMode) { "light" -> false; "system" -> isSystemInDarkTheme(); else -> true }
-    val p = if (dark) DarkPalette else LightPalette
-    SideEffect { if (VColors.palette != p) VColors.palette = p }
+    val chosen = paletteFor(themeMode, isSystemInDarkTheme())
+    val dark = chosen.dark
+    SideEffect { if (VColors.palette != chosen) VColors.palette = chosen }
+    // Material surfaces (sheets, dialogs, menus) must be opaque even when the palette's cards are translucent.
+    val p = chosen.copy(surface = chosen.surface.compositeOver(chosen.bg), surfaceHi = chosen.surfaceHi.compositeOver(chosen.bg))
     val scheme = if (dark) darkColorScheme(
         primary = p.accent, onPrimary = p.onAccent, secondary = p.info, tertiary = p.accent,
         background = p.bg, surface = p.surface, surfaceVariant = p.surfaceHi, onSurface = p.text,

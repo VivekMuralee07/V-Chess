@@ -1,5 +1,6 @@
 package com.vchess.app.ui.screens
 
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -77,6 +78,7 @@ import com.vchess.app.ui.components.GlassCard
 import com.vchess.app.ui.components.GlowButton
 import com.vchess.app.ui.components.PieceIcon
 import com.vchess.app.ui.components.PlayerAvatar
+import com.vchess.app.ui.components.screenBackground
 import com.vchess.app.ui.theme.VColors
 import com.vchess.app.update.AppUpdater
 import com.vchess.app.update.UpdateState
@@ -106,7 +108,7 @@ fun PlayScreen(vm: GameViewModel, go: (String) -> Unit, selectTab: (String) -> U
     val quick = remember(sheet, active) { QuickPlay.recent() }
     val greeting = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; else -> "Good evening" }
 
-    Column(Modifier.fillMaxSize().background(VColors.Bg).statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxSize().screenBackground().statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.clickable { selectTab("profile") }) { PlayerAvatar(44.dp) }
             Spacer(Modifier.width(12.dp))
@@ -148,14 +150,14 @@ fun PlayScreen(vm: GameViewModel, go: (String) -> Unit, selectTab: (String) -> U
         }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ModeTile("Play Online", "Rooms & codes", "wN", Modifier.weight(1f)) { go("online") }
-            ModeTile("Pass & Play", "Same device", "wK", Modifier.weight(1f)) { sheet = SheetMode.LOCAL }
+            ModeTile("Play Online", "Rooms & codes", "wN", Modifier.weight(1f), 1) { go("online") }
+            ModeTile("Pass & Play", "Same device", "wK", Modifier.weight(1f), 2) { sheet = SheetMode.LOCAL }
         }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val pr by Prefs.stats.collectAsState()
-            ModeTile("Puzzles", "Rating ${pr.puzzleRating}", "bN", Modifier.weight(1f)) { selectTab("puzzles") }
-            ModeTile("Review games", "AI analysis", "wB", Modifier.weight(1f)) { go("history") }
+            ModeTile("Puzzles", "Rating ${pr.puzzleRating}", "bN", Modifier.weight(1f), 3) { selectTab("puzzles") }
+            ModeTile("Review games", "AI analysis", "wB", Modifier.weight(1f), 4) { go("history") }
         }
 
         // Ratings summary
@@ -189,10 +191,10 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun ModeTile(title: String, subtitle: String, piece: String, modifier: Modifier, onClick: () -> Unit) {
+private fun ModeTile(title: String, subtitle: String, piece: String, modifier: Modifier, tint: Int = 0, onClick: () -> Unit) {
     GlassCard(modifier.height(104.dp), onClick = onClick) {
         Column(Modifier.fillMaxSize().padding(14.dp)) {
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(VColors.SurfaceHi), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(if (VColors.colorful) VColors.tint(tint).copy(alpha = 0.85f) else VColors.SurfaceHi), contentAlignment = Alignment.Center) {
                 PieceIcon(piece, 28.dp)
             }
             Spacer(Modifier.weight(1f))
@@ -294,7 +296,7 @@ private fun SetupSheet(mode: SheetMode, onDismiss: () -> Unit, onStart: (QuickCo
     var showFen by remember { mutableStateOf(false) }
     var fen by remember { mutableStateOf("") }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = VColors.Surface) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = VColors.Surface.compositeOver(VColors.Bg)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding()) {
             Text(if (mode == SheetMode.ENGINE) "Play vs Computer" else "Pass & Play", style = MaterialTheme.typography.titleLarge, color = VColors.Text)
             Spacer(Modifier.height(14.dp))
