@@ -55,10 +55,21 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Screen background: a plain solid colour (clean modern). [pieces] is kept for call-site compatibility. */
+/** Screen background: solid colour, or a gradient with soft glows in the Colorful theme. */
+fun Modifier.screenBackground(): Modifier = this.drawBehind {
+    drawRect(VColors.screenBrush)
+    if (VColors.colorful) {
+        drawCircle(Brush.radialGradient(listOf(Color(0x55FF4FA3), Color.Transparent), Offset(size.width * 0.1f, size.height * 0.05f), size.width * 0.8f),
+            size.width * 0.8f, Offset(size.width * 0.1f, size.height * 0.05f))
+        drawCircle(Brush.radialGradient(listOf(Color(0x4435D0FF), Color.Transparent), Offset(size.width * 0.95f, size.height * 0.75f), size.width * 0.9f),
+            size.width * 0.9f, Offset(size.width * 0.95f, size.height * 0.75f))
+    }
+}
+
+/** [pieces] is kept for call-site compatibility. */
 @Composable
 fun AnimatedBackground(modifier: Modifier = Modifier, @Suppress("UNUSED_PARAMETER") pieces: Boolean = true, content: @Composable BoxScope.() -> Unit) {
-    Box(modifier.fillMaxSize().background(VColors.Bg), content = content)
+    Box(modifier.fillMaxSize().screenBackground(), content = content)
 }
 
 /** Card: solid surface with a hairline outline. [glow] tints the outline (used to mark a featured card). */

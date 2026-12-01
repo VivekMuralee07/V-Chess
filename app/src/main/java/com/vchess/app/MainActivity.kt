@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -63,8 +64,7 @@ import com.vchess.app.ui.screens.PuzzleScreen
 import com.vchess.app.ui.screens.SettingsScreen
 import com.vchess.app.ui.screens.StatsScreen
 import com.vchess.app.ui.screens.TutorialScreen
-import com.vchess.app.ui.theme.DarkPalette
-import com.vchess.app.ui.theme.LightPalette
+import com.vchess.app.ui.components.screenBackground
 import com.vchess.app.ui.theme.VChessTheme
 import com.vchess.app.ui.theme.VColors
 import com.vchess.app.update.AppUpdater
@@ -103,10 +103,11 @@ fun AppRoot() {
     val settings by Prefs.settings.collectAsState()
 
     // Status/navigation bar icons follow the app theme (not just the system setting).
-    val dark = when (settings.themeMode) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
+    val palette = com.vchess.app.ui.theme.paletteFor(settings.themeMode, isSystemInDarkTheme())
+    val dark = palette.dark
     val activity = LocalActivity.current as? ComponentActivity
-    LaunchedEffect(dark) {
-        VColors.palette = if (dark) DarkPalette else LightPalette
+    LaunchedEffect(palette) {
+        VColors.palette = palette
         val style = if (dark) SystemBarStyle.dark(AndroidColor.TRANSPARENT) else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
         activity?.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
@@ -122,7 +123,7 @@ fun AppRoot() {
     val route = backStack?.destination?.route
     val showTabs = tabs.any { it.route == route }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().screenBackground()) {
         Box(Modifier.weight(1f)) {
             NavHost(nav, startDestination = "play",
                 enterTransition = { if (initialState.destination.route in tabs.map { it.route } && targetState.destination.route in tabs.map { it.route }) fadeIn(tween(160)) else slideInHorizontally(tween(240)) { it / 4 } + fadeIn(tween(240)) },
@@ -160,13 +161,13 @@ fun AppRoot() {
         }
         if (showTabs) {
             HorizontalDivider(color = VColors.Outline)
-            NavigationBar(containerColor = VColors.Surface, tonalElevation = androidx.compose.ui.unit.Dp(0f)) {
+            NavigationBar(containerColor = if (VColors.colorful) Color(0xCC1A0E3A) else VColors.Surface, tonalElevation = androidx.compose.ui.unit.Dp(0f)) {
                 tabs.forEach { t ->
                     NavigationBarItem(
                         selected = route == t.route, onClick = { selectTab(t.route) },
                         icon = { Icon(t.icon, t.label) }, label = { Text(t.label, maxLines = 1, softWrap = false, fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp)) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = VColors.Accent, selectedTextColor = VColors.Accent,
+                            selectedIconColor = VColors.tint(tabs.indexOf(t)), selectedTextColor = VColors.tint(tabs.indexOf(t)),
                             indicatorColor = VColors.AccentSoft, unselectedIconColor = VColors.TextDim, unselectedTextColor = VColors.TextDim),
                     )
                 }

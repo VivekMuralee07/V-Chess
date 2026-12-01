@@ -69,6 +69,16 @@ class ScreenshotTest {
         shot("01_home", 3000) { com.vchess.app.AppRoot() }
     }
     @Test fun homeLight() = shot("01b_home_light", 3000, theme = "light") { com.vchess.app.AppRoot() }
+    @Test fun homeColorful() = shot("01c_home_colorful", 3000, theme = "colorful") { com.vchess.app.AppRoot() }
+    @Test fun profileColorful() = shot("10b_profile_colorful", theme = "colorful") { com.vchess.app.ui.screens.ProfileScreen({}, {}) }
+    @Test fun openingsColorful() { loadOpenings(); shot("12b_openings_colorful", 2500, theme = "colorful") { com.vchess.app.ui.screens.OpeningsScreen {} } }
+    @Test fun gameColorful() {
+        val vm = GameViewModel(app)
+        vm.startEngineGame(com.vchess.app.engine.Difficulty.of(5), io.github.alluhemanth.chess.core.piece.PieceColor.WHITE, TimeControl(600, 5))
+        vm.onSquareTap(com.vchess.app.chess.sqFromName("e2")); vm.onSquareTap(com.vchess.app.chess.sqFromName("e4"))
+        idle(4000)
+        shot("03c_game_colorful", 2500, theme = "colorful") { GameScreen(vm, {}, {}) }
+    }
     @Test fun profile() = shot("10_profile") { com.vchess.app.ui.screens.ProfileScreen({}, {}) }
     @Test fun learn() = shot("11_learn", theme = "light") { com.vchess.app.ui.screens.LearnScreen({}, {}) }
     @Test fun game() {

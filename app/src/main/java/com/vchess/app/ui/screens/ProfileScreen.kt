@@ -94,7 +94,7 @@ fun ProfileScreen(go: (String) -> Unit, selectTab: (String) -> Unit) {
 
         SectionTitle("Appearance")
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(VColors.SurfaceHi).padding(3.dp)) {
-            listOf("system" to "System", "light" to "Light", "dark" to "Dark").forEach { (id, label) ->
+            listOf("system" to "System", "light" to "Light", "dark" to "Dark", "colorful" to "Colorful").forEach { (id, label) ->
                 val sel = s.themeMode == id
                 Box(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(if (sel) VColors.Surface else androidx.compose.ui.graphics.Color.Transparent)
                     .clickable { Prefs.update { it.copy(themeMode = id) } }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
