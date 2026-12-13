@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -57,6 +58,7 @@ import com.vchess.app.ui.screens.LearnScreen
 import com.vchess.app.ui.screens.OnlineScreen
 import com.vchess.app.ui.screens.OpeningStudyScreen
 import com.vchess.app.ui.screens.OpeningsScreen
+import com.vchess.app.ui.screens.BoardEditorScreen
 import com.vchess.app.openings.OpeningStudyViewModel
 import com.vchess.app.ui.screens.PlayScreen
 import com.vchess.app.ui.screens.ProfileScreen
@@ -75,11 +77,30 @@ class MainActivity : ComponentActivity() {
         setTheme(R.style.Theme_VChess)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        DeepLinks.from(intent)
         if (Prefs.settings.value.autoUpdateCheck) lifecycleScope.launch { AppUpdater.check(silent = true) }
         setContent {
             val settings by Prefs.settings.collectAsState()
-            VChessTheme(settings.themeMode) { AppRoot() }
+            val base = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density, base.fontScale * settings.textScale)) {
+                VChessTheme(settings.themeMode) { AppRoot() }
+            }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        DeepLinks.from(intent)
+    }
+}
+
+/** Where a notification or the home-screen widget asked to go. */
+object DeepLinks {
+    var pending by androidx.compose.runtime.mutableStateOf<String?>(null)
+    fun from(intent: android.content.Intent?) {
+        intent?.getStringExtra(com.vchess.app.daily.DailyWidget.EXTRA_OPEN)?.let { pending = it }
+        intent?.removeExtra(com.vchess.app.daily.DailyWidget.EXTRA_OPEN)
     }
 }
 
@@ -118,6 +139,16 @@ fun AppRoot() {
         launchSingleTop = true; restoreState = true
     }
     fun startGame() = nav.navigate("game") { launchSingleTop = true }
+    fun openStudy(key: String, practice: Boolean = false) = go("opening/${android.net.Uri.encode(key)}?practice=$practice")
+    fun playFrom(fen: String, color: String, title: String) { com.vchess.app.data.PendingSetup.request(fen, color, title); selectTab("play") }
+
+    val link = DeepLinks.pending
+    LaunchedEffect(link) {
+        if (link == com.vchess.app.daily.DailyWidget.OPEN_POTD) {
+            selectTab("puzzles"); puzzleVm.loadPuzzleOfTheDay()
+        }
+        DeepLinks.pending = null
+    }
 
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
@@ -136,12 +167,13 @@ fun AppRoot() {
                         onResume = { saved -> if (gameVm.resume(saved)) startGame() else ActiveGameStore.clear() })
                 }
                 composable("puzzles") { PuzzleScreen(puzzleVm, onBack = null) }
-                composable("openings") { OpeningsScreen(open = { key -> go("opening/$key") }) }
+                composable("openings") { OpeningsScreen(open = { key -> openStudy(key) }, review = { key -> openStudy(key, practice = true) }) }
                 composable("stats") { StatsScreen(onBack = null) }
-                composable("learn") { LearnScreen(go = ::go, selectTab = ::selectTab) }
+                composable("learn") { LearnScreen(go = ::go, selectTab = ::selectTab, startDrill = { d -> gameVm.startEndgameDrill(d); startGame() }) }
                 composable("profile") { ProfileScreen(go = ::go, selectTab = ::selectTab) }
 
-                composable("online") { OnlineScreen({ nav.popBackStack() }) { startGame() } }
+                composable("online") { OnlineScreen({ nav.popBackStack() }, { startGame() }, onWatch = { go("spectate") }) }
+                composable("spectate") { com.vchess.app.ui.screens.SpectateScreen { nav.popBackStack() } }
                 composable("game") {
                     GameScreen(gameVm, onExit = { if (!nav.popBackStack("play", false)) selectTab("play") }) { id -> nav.navigate("analysis/$id") }
                 }
@@ -152,10 +184,18 @@ fun AppRoot() {
                 composable("tutorial/{page}", arguments = listOf(navArgument("page") { type = NavType.IntType })) { entry ->
                     TutorialScreen(startPage = entry.arguments?.getInt("page") ?: 0) { nav.popBackStack() }
                 }
-                composable("opening/{key}", arguments = listOf(navArgument("key") { type = NavType.StringType })) { entry ->
+                composable("opening/{key}?practice={practice}", arguments = listOf(navArgument("key") { type = NavType.StringType },
+                    navArgument("practice") { type = NavType.BoolType; defaultValue = false })) { entry ->
                     val studyVm: OpeningStudyViewModel = viewModel()
-                    OpeningStudyScreen(studyVm, entry.arguments?.getString("key") ?: "", onBack = { nav.popBackStack() }) { key -> go("opening/$key") }
+                    OpeningStudyScreen(studyVm, entry.arguments?.getString("key") ?: "", onBack = { nav.popBackStack() },
+                        open = { key -> openStudy(key) }, practice = entry.arguments?.getBoolean("practice") == true,
+                        playFrom = { fen, color -> playFrom(fen, color, "From the study board") })
                 }
+                composable("editor") {
+                    BoardEditorScreen(onBack = { nav.popBackStack() }, analyse = { fen -> openStudy("f:$fen") },
+                        play = { fen, color -> playFrom(fen, color, "From the board editor") })
+                }
+                composable("import") { com.vchess.app.ui.screens.ImportScreen({ nav.popBackStack() }) { id -> nav.navigate("analysis/$id") } }
                 composable("settings") { SettingsScreen { nav.popBackStack() } }
             }
         }

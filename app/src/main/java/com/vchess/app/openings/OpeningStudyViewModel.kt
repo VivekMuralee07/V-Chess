@@ -80,6 +80,8 @@ class OpeningStudyViewModel(app: Application) : AndroidViewModel(app) {
     var aiForFen by mutableStateOf<String?>(null); private set
 
     val book: List<String> get() = line?.uci ?: emptyList()
+    val startFen: String get() = line?.startFen ?: com.vchess.app.chess.START_FEN
+    val isPosition: Boolean get() = line?.key?.startsWith("f:") == true
     /** Number of leading moves of [played] that follow the book. */
     val bookPly: Int get() { var i = 0; while (i < played.size && i < book.size && played[i] == book[i]) i++; return i }
     val onBook: Boolean get() = bookPly == played.size
@@ -93,16 +95,35 @@ class OpeningStudyViewModel(app: Application) : AndroidViewModel(app) {
         line = l
         if (key.startsWith("g:")) mainKey = key
         else if (mainKey == null && key.startsWith("t:")) mainKey = "g:" + key.split(':')[1]
-        practiceSide = if (l.guide?.side == "Black") PieceColor.BLACK else PieceColor.WHITE
-        flipped = mode == StudyMode.PRACTICE && practiceSide == PieceColor.BLACK
+        val repSide = com.vchess.app.data.Repertoire.get(key)?.side
+        practiceSide = if ((repSide ?: l.guide?.side) == "Black") PieceColor.BLACK else PieceColor.WHITE
+        flipped = if (key.startsWith("f:")) l.startFen.split(" ").getOrNull(1) == "b" else mode == StudyMode.PRACTICE && practiceSide == PieceColor.BLACK
         resetBoard()
         startLineEvals()
+        refreshRepertoire()
+    }
+
+    /** Opens [key] straight into practice for the repertoire side (spaced-repetition review). */
+    fun startReview(key: String) {
+        load(key)
+        if (mode != StudyMode.PRACTICE) { mode = StudyMode.PRACTICE; autoplay = false }
+        startPractice(practiceSide)
+    }
+
+    // Repertoire
+    var inRepertoire by mutableStateOf(false); private set
+    fun refreshRepertoire() { inRepertoire = line?.key?.let { com.vchess.app.data.Repertoire.contains(it) } == true }
+    fun toggleRepertoire() {
+        val l = line ?: return
+        if (com.vchess.app.data.Repertoire.contains(l.key)) com.vchess.app.data.Repertoire.remove(l.key)
+        else com.vchess.app.data.Repertoire.add(l.key, l.title, if (practiceSide == PieceColor.BLACK) "Black" else "White")
+        refreshRepertoire()
     }
 
     fun backToMain() { mainKey?.let { load(it) } }
 
     private fun resetBoard() {
-        model = ChessModel(); played.clear(); redo.clear(); redo.addAll(book)
+        model = ChessModel(startFen); played.clear(); redo.clear(); redo.addAll(book)
         selected = null; targets = emptyList(); hintSquare = null
         feedback = null; completed = false; mistakes = 0
         changed()
@@ -163,6 +184,7 @@ class OpeningStudyViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startPractice(side: PieceColor) {
         practiceSide = side; flipped = side == PieceColor.BLACK
+        line?.key?.let { k -> if (com.vchess.app.data.Repertoire.contains(k)) com.vchess.app.data.Repertoire.setSide(k, if (side == PieceColor.BLACK) "Black" else "White") }
         resetBoard()
         opponentReply()
     }
@@ -198,6 +220,8 @@ class OpeningStudyViewModel(app: Application) : AndroidViewModel(app) {
         completed = true
         val id = line?.guide?.id
         if (mistakes == 0 && id != null && line?.key?.startsWith("g:") == true) OpeningLibrary.markMastered(id)
+        line?.key?.let { k -> if (com.vchess.app.data.Repertoire.contains(k)) com.vchess.app.data.Repertoire.record(k, mistakes) }
+        com.vchess.app.data.Daily.recordActivity()
         feedback = Feedback(true, if (mistakes == 0) "Line mastered!" else "Line complete",
             if (mistakes == 0) "You played every book move without a mistake." else "Finished with $mistakes mistake(s). Try again for a clean run.")
         SoundFx.play(Sfx.WIN)
@@ -294,7 +318,7 @@ class OpeningStudyViewModel(app: Application) : AndroidViewModel(app) {
         lineEvals.clear(); repeat(book.size + 1) { lineEvals += null }
         val b = book
         lineJob = viewModelScope.launch {
-            val m = ChessModel()
+            val m = ChessModel(startFen)
             for (i in 0..b.size) {
                 if (i > 0) m.play(b[i - 1]) ?: break
                 val f = m.fen
@@ -331,13 +355,13 @@ class OpeningStudyViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun sanList(): List<String> {
-        val m = ChessModel(); return played.mapNotNull { m.play(it)?.san }
+        val m = ChessModel(startFen); return played.mapNotNull { m.play(it)?.san }
     }
 
     private fun sound(p: Ply) = SoundFx.play(when {
         p.isCheck -> Sfx.CHECK; p.isCastle -> Sfx.CASTLE; p.captured != null -> Sfx.CAPTURE; else -> Sfx.MOVE })
 
-    fun bookSans(): List<String> { val m = ChessModel(); return book.mapNotNull { m.play(it)?.san } }
+    fun bookSans(): List<String> { val m = ChessModel(startFen); return book.mapNotNull { m.play(it)?.san } }
 
     val positionName: String? get() = OpeningBook.lookup(model.fen)?.display
         ?: model.plies.reversed().firstNotNullOfOrNull { OpeningBook.lookup(it.fenAfter) }?.display

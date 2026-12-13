@@ -21,6 +21,13 @@ class VChessApp : Application() {
         com.vchess.app.chess.OpeningBook.init(this)
         com.vchess.app.chess.OpeningLibrary.init(this)
         PuzzleRepository.init(this)
+        com.vchess.app.data.Endgames.init(this)
+        com.vchess.app.data.Repertoire.init(this)
+        com.vchess.app.data.Daily.init(this)
+        com.vchess.app.data.Daily.onChanged = { com.vchess.app.daily.DailyWidget.refresh(this) }
+        if (com.vchess.app.data.Daily.reminder) runCatching { com.vchess.app.daily.Reminders.schedule(this) }
+        // Downloads Stockfish's networks on first launch (only where the native engine exists).
+        com.vchess.app.engine.EngineNets.init(this, autoDownload = com.vchess.app.engine.StockfishBridge.available)
         SoundFx.init(this)
         warmUpGraphics()
     }

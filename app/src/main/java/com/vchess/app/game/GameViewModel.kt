@@ -129,7 +129,17 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------- setup ----------------
 
-    fun startEngineGame(level: Difficulty, color: PieceColor?, tc: TimeControl, startFen: String = START_FEN) {
+    /** The endgame drill being played, if any (unrated; success is recorded when the goal is reached). */
+    var drill by mutableStateOf<com.vchess.app.data.EndgameDrill?>(null); private set
+    var drillPassed by mutableStateOf<Boolean?>(null); private set
+
+    fun startEndgameDrill(d: com.vchess.app.data.EndgameDrill) {
+        startEngineGame(Difficulty.of(10), if (d.playerWhite) PieceColor.WHITE else PieceColor.BLACK, TimeControl.UNLIMITED, d.fen, d)
+    }
+
+    fun startEngineGame(level: Difficulty, color: PieceColor?, tc: TimeControl, startFen: String = START_FEN,
+                        drill: com.vchess.app.data.EndgameDrill? = null) {
+        this.drill = drill; drillPassed = null
         val me = color ?: if (Math.random() < 0.5) PieceColor.WHITE else PieceColor.BLACK
         mode = GameMode.ENGINE; difficulty = level; playerColor = me
         val name = Prefs.settings.value.playerName
@@ -138,18 +148,22 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         whiteName = if (me == PieceColor.WHITE) name else bot
         blackName = if (me == PieceColor.WHITE) bot else name
         reset(tc, startFen)
+        // Only games from the normal starting position count for the rating.
+        if (startFen.substringBefore(' ') != START_FEN.substringBefore(' ') || drill != null) rated = false
         flipped = me == PieceColor.BLACK
         viewModelScope.launch { runCatching { engine.newGame() } }
         maybeEngineMove()
     }
 
     fun startLocalGame(tc: TimeControl, startFen: String = START_FEN) {
+        drill = null; drillPassed = null
         mode = GameMode.LOCAL; playerColor = null
         whiteName = "White"; blackName = "Black"
         reset(tc, startFen); flipped = false
     }
 
     fun startOnlineGame(iAmWhite: Boolean, opponent: String, tc: TimeControl) {
+        drill = null; drillPassed = null
         mode = GameMode.ONLINE
         playerColor = if (iAmWhite) PieceColor.WHITE else PieceColor.BLACK
         val me = Prefs.settings.value.playerName
@@ -657,7 +671,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun rematch() {
         when (mode) {
-            GameMode.ENGINE -> startEngineGame(difficulty, playerColor?.opposite(), timeControl)
+            GameMode.ENGINE -> drill?.let { startEndgameDrill(it) }
+                ?: if (model.startFen != START_FEN) startEngineGame(difficulty, playerColor, timeControl, model.startFen)
+                else startEngineGame(difficulty, playerColor?.opposite(), timeControl)
             GameMode.LOCAL -> startLocalGame(timeControl)
             GameMode.ONLINE -> if (rematchOffered) OnlineSession.acceptRematch() else { OnlineSession.offerRematch(); showToast("Rematch offer sent") }
         }
@@ -713,6 +729,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     me == PieceColor.WHITE, model.plies.size, o.reason.label)
             }
         }
+        drill?.let { d ->
+            val ok = if (d.goal == "win") o.winner == me else o.winner == null || o.winner == me
+            drillPassed = ok
+            if (ok) com.vchess.app.data.Endgames.markDone(d.id)
+        }
+        if (model.plies.size >= 4) com.vchess.app.data.Daily.recordActivity()
         ActiveGameStore.clear()
         bump()
     }
@@ -720,6 +742,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun resultTitle(): String {
         val o = outcome ?: return ""
         val me = playerColor
+        drillPassed?.let { return if (it) "Drill complete!" else "Try again" }
         return when {
             o.winner == null -> "Draw"
             me == null -> "${o.winner.label()} wins!"

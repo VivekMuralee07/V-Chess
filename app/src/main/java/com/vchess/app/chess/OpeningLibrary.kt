@@ -55,6 +55,7 @@ data class StudyLine(
     val notes: List<String>? = null,
     val guide: ExplainedOpening? = null,
     val trapText: String? = null,
+    val startFen: String = START_FEN,
 )
 
 fun pgnSans(pgn: String): List<String> =
@@ -68,6 +69,12 @@ object OpeningLibrary {
     var catalog by mutableStateOf<List<CatalogLine>>(emptyList()); private set
     private var prefs: android.content.SharedPreferences? = null
     var mastered by mutableStateOf<Set<String>>(emptySet()); private set
+
+    /** Re-reads mastered lines (after restoring a backup). */
+    fun reloadProgress(context: Context) {
+        prefs = context.getSharedPreferences("openings_progress", Context.MODE_PRIVATE)
+        mastered = prefs?.getStringSet("mastered", emptySet())?.toSet() ?: emptySet()
+    }
 
     fun init(context: Context) {
         prefs = context.getSharedPreferences("openings_progress", Context.MODE_PRIVATE)
@@ -111,6 +118,10 @@ object OpeningLibrary {
                 val t = g.traps.getOrNull(parts.getOrNull(2)?.toIntOrNull() ?: -1) ?: return null
                 val uci = ChessModel.sanListToUci(pgnSans(t.pgn)) ?: return null
                 StudyLine(key, t.name, g.eco, uci, null, g, t.text)
+            }
+            "f" -> key.removePrefix("f:").takeIf { ChessModel.isValidFen(it) }?.let { fen ->
+                val name = OpeningBook.lookup(fen)?.display
+                StudyLine(key, name ?: "Position analysis", "", emptyList(), null, null, null, fen)
             }
             "c" -> catalog.getOrNull(parts.getOrNull(1)?.toIntOrNull() ?: -1)?.let { l ->
                 StudyLine(key, l.name, l.eco, l.uci, null, guideFor(l.name))

@@ -66,6 +66,13 @@ object PuzzleRepository {
         return near.random()
     }
 
+    /** A puzzle near [rating] for timed modes (solved puzzles are allowed; [exclude] are not). */
+    fun near(rating: Int, exclude: Set<String>): Puzzle? {
+        val pool = all.filter { it.id !in exclude }
+        if (pool.isEmpty()) return null
+        return pool.sortedBy { kotlin.math.abs(it.rating - rating) }.take(12).random()
+    }
+
     fun byId(id: String) = all.firstOrNull { it.id == id }
 
     /** Daily puzzle from the Lichess public API. */

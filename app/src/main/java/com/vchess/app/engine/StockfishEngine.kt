@@ -1,7 +1,6 @@
 package com.vchess.app.engine
 
 import android.content.Context
-import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -11,7 +10,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.File
 import kotlin.random.Random
 
 /**
@@ -42,8 +40,9 @@ class StockfishEngine private constructor(private val context: Context) : ChessE
 
     private suspend fun start(): Boolean {
         if (ready) return true
-        val big = copyAsset("nnue/nn-1c0000000000.nnue") ?: return false
-        val small = copyAsset("nnue/nn-37f18f62d772.nnue") ?: return false
+        if (!EngineNets.isReady) return false
+        val big = EngineNets.file(EngineNets.BIG) ?: return false
+        val small = EngineNets.file(EngineNets.SMALL) ?: return false
         if (!StockfishBridge.nativeStart()) return false
         scope.launch {
             while (true) {
@@ -72,16 +71,6 @@ class StockfishEngine private constructor(private val context: Context) : ChessE
         if (currentOptions[name] == value) return
         currentOptions[name] = value
         send("setoption name $name value $value")
-    }
-
-    private fun copyAsset(path: String): File? = try {
-        val out = File(context.filesDir, path.substringAfterLast('/'))
-        if (!out.exists() || out.length() == 0L) {
-            context.assets.open(path).use { input -> out.outputStream().use { input.copyTo(it) } }
-        }
-        out
-    } catch (e: Exception) {
-        Log.e("Stockfish", "Missing asset $path", e); null
     }
 
     // All engine work (75 MB NNUE copy, blocking JNI pipe I/O) runs on Dispatchers.IO so the

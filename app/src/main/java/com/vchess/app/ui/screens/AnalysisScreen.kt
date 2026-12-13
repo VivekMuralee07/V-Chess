@@ -1,5 +1,13 @@
 package com.vchess.app.ui.screens
 
+import kotlinx.coroutines.launch
+
+import androidx.compose.runtime.rememberCoroutineScope
+
+import androidx.compose.runtime.mutableStateOf
+
+import androidx.compose.runtime.remember
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -75,15 +83,49 @@ fun AnalysisScreen(vm: AnalysisViewModel, gameId: Long, onBack: () -> Unit) {
     val g = vm.game
     val review = vm.review
     val context = LocalContext.current
+    var shareMenu by remember { mutableStateOf(false) }
+    var gifProgress by remember { mutableStateOf<Float?>(null) }
+    val scope = rememberCoroutineScope()
     var reviewTab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     ScreenScaffold("Game Review", onBack, actions = {
         IconButton(onClick = { vm.flipped = !vm.flipped }) { Icon(Icons.Filled.SwapVert, "Flip", tint = VColors.Text) }
-        IconButton(onClick = {
-            val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, g?.pgn ?: "")
-            context.startActivity(android.content.Intent.createChooser(i, "Share PGN"))
-        }) { Icon(Icons.Filled.Share, "Share PGN", tint = VColors.Text) }
+        Box {
+            IconButton(onClick = { shareMenu = true }) { Icon(Icons.Filled.Share, "Share", tint = VColors.Text) }
+            androidx.compose.material3.DropdownMenu(shareMenu, { shareMenu = false }) {
+                androidx.compose.material3.DropdownMenuItem({ Text("Share PGN") }, onClick = {
+                    shareMenu = false; com.vchess.app.share.Share.text(context, g?.pgn ?: "", "Share PGN")
+                })
+                androidx.compose.material3.DropdownMenuItem({ Text("Share position as image") }, onClick = {
+                    shareMenu = false
+                    val ply = vm.model.plies.getOrNull(vm.current)
+                    val fen = ply?.fenAfter ?: vm.model.startFen
+                    val last = ply?.let { com.vchess.app.chess.sqIndex(it.move.from) to com.vchess.app.chess.sqIndex(it.move.to) }
+                    scope.launch {
+                        val f = com.vchess.app.share.Share.positionPng(context, fen, vm.flipped, last,
+                            g?.let { "${it.white} vs ${it.black}" + (ply?.let { p -> " · move ${(vm.current + 2) / 2}" } ?: "") })
+                        com.vchess.app.share.Share.send(context, f, "image/png", "Share position")
+                    }
+                })
+                androidx.compose.material3.DropdownMenuItem({ Text("Share game as GIF") }, enabled = gifProgress == null, onClick = {
+                    shareMenu = false
+                    val game = g ?: return@DropdownMenuItem
+                    gifProgress = 0f
+                    scope.launch {
+                        runCatching {
+                            com.vchess.app.share.Share.gameGif(context, game.startFen, game.moves, vm.flipped,
+                                "${game.white} vs ${game.black} · ${game.result}") { p -> gifProgress = p }
+                        }.onSuccess { com.vchess.app.share.Share.send(context, it, "image/gif", "Share game") }
+                        gifProgress = null
+                    }
+                })
+            }
+        }
     }) {
         if (g == null) { Text("Game not found", color = VColors.TextDim); return@ScreenScaffold }
+        gifProgress?.let { p ->
+            Text("Creating GIF… ${(p * 100).toInt()}%", color = VColors.Teal, fontSize = 12.sp)
+            androidx.compose.material3.LinearProgressIndicator(progress = { p }, Modifier.fillMaxWidth().padding(vertical = 4.dp), color = VColors.Teal)
+        }
         Text("${g.white}  vs  ${g.black}", color = VColors.Text, fontWeight = FontWeight.Bold)
         Text("${g.result} • ${g.reason} • ${g.timeControl}", color = VColors.TextDim, fontSize = 12.sp)
         com.vchess.app.chess.OpeningBook.forGame(vm.model.startFen, vm.model.plies.take(40).map { it.fenAfter })?.let {
@@ -131,7 +173,7 @@ fun AnalysisScreen(vm: AnalysisViewModel, gameId: Long, onBack: () -> Unit) {
         if (review == null) {
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Analyzing with ${if (com.vchess.app.engine.StockfishBridge.available) "Stockfish 17.1" else "V-Chess Lite"}…", color = VColors.Text)
+                    Text("Analyzing with ${if (com.vchess.app.engine.StockfishBridge.available && com.vchess.app.engine.EngineNets.isReady) "Stockfish 17.1" else "V-Chess Lite"}…", color = VColors.Text)
                     Spacer(Modifier.height(8.dp))
                     val p by animateFloatAsState(vm.progress, tween(300), label = "p")
                     LinearProgressIndicator(progress = { p }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = VColors.Gold)

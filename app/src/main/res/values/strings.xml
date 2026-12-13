@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">V-Chess</string>
+    <string name="widget_description">Puzzle of the day and your day streak</string>
 </resources>

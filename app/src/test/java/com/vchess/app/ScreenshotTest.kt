@@ -71,7 +71,7 @@ class ScreenshotTest {
     @Test fun homeLight() = shot("01b_home_light", 3000, theme = "light") { com.vchess.app.AppRoot() }
     @Test fun homeColorful() = shot("01c_home_colorful", 3000, theme = "colorful") { com.vchess.app.AppRoot() }
     @Test fun profileColorful() = shot("10b_profile_colorful", theme = "colorful") { com.vchess.app.ui.screens.ProfileScreen({}, {}) }
-    @Test fun openingsColorful() { loadOpenings(); shot("12b_openings_colorful", 2500, theme = "colorful") { com.vchess.app.ui.screens.OpeningsScreen {} } }
+    @Test fun openingsColorful() { loadOpenings(); shot("12b_openings_colorful", 2500, theme = "colorful") { com.vchess.app.ui.screens.OpeningsScreen(open = {}) } }
     @Test fun gameColorful() {
         val vm = GameViewModel(app)
         vm.startEngineGame(com.vchess.app.engine.Difficulty.of(5), io.github.alluhemanth.chess.core.piece.PieceColor.WHITE, TimeControl(600, 5))
@@ -112,7 +112,7 @@ class ScreenshotTest {
             com.vchess.app.chess.OpeningBook.parseLines(tsv))
     }
     private fun idle(ms: Long) { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { org.robolectric.shadows.ShadowLooper.idleMainLooper(50, java.util.concurrent.TimeUnit.MILLISECONDS); Thread.sleep(10) } }
-    @Test fun openingsTab() { loadOpenings(); shot("12_openings", 2500) { com.vchess.app.ui.screens.OpeningsScreen {} } }
+    @Test fun openingsTab() { loadOpenings(); shot("12_openings", 2500) { com.vchess.app.ui.screens.OpeningsScreen(open = {}) } }
     @Test fun openingStudy() {
         loadOpenings()
         val vm = com.vchess.app.openings.OpeningStudyViewModel(app)
@@ -126,10 +126,41 @@ class ScreenshotTest {
         vm.onSquareTap(com.vchess.app.chess.sqFromName("e2")); vm.onSquareTap(com.vchess.app.chess.sqFromName("e4")); idle(1500)
         shot("14_opening_practice", 1500, theme = "light") { com.vchess.app.ui.screens.OpeningStudyScreen(vm, "g:italian-giuoco-piano", {}, {}) }
     }
+    @Test fun puzzleRush() {
+        val vm = PuzzleViewModel(app)
+        vm.startRush(); idle(1500)
+        shot("15_puzzle_rush", 1500) { PuzzleScreen(vm) {} }
+    }
+    @Test fun boardEditor() = shot("16_board_editor") { com.vchess.app.ui.screens.BoardEditorScreen({}, {}, { _, _ -> }) }
+    @Test fun importGames() = shot("17_import", theme = "light") { com.vchess.app.ui.screens.ImportScreen({}, {}) }
+    @Test fun spectate() {
+        com.vchess.app.online.OnlineSession.spectate.value = com.vchess.app.online.SpectateState("ABC123", "Magnus", "Hikaru",
+            TimeControl(180, 2), listOf("e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6"), synced = true,
+            whiteMs = 171_000, blackMs = 165_000, clockAt = System.currentTimeMillis())
+        shot("18_spectate", 1500) { com.vchess.app.ui.screens.SpectateScreen {} }
+        com.vchess.app.online.OnlineSession.spectate.value = null
+    }
+    @Config(qualifiers = "w411dp-h2000dp-xxhdpi")
+    @Test fun learnEndgames() = shot("19_learn_endgames", theme = "colorful") { com.vchess.app.ui.screens.LearnScreen({}, {}) }
+    @Test fun highContrastGame() {
+        com.vchess.app.data.Prefs.update { it.copy(boardTheme = "contrast", pieceTheme = "flat", textScale = 1.3f) }
+        try {
+            val vm = GameViewModel(app)
+            vm.startLocalGame(TimeControl(300, 3))
+            vm.onSquareTap(com.vchess.app.chess.sqFromName("e2"))
+            shot("20_high_contrast", 2000) {
+                val base = androidx.compose.ui.platform.LocalDensity.current
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides
+                    androidx.compose.ui.unit.Density(base.density, base.fontScale * 1.3f)) { GameScreen(vm, {}, {}) }
+            }
+        } finally { com.vchess.app.data.Prefs.update { it.copy(boardTheme = "walnut", pieceTheme = "chessnut", textScale = 1f) } }
+    }
     @Test fun tutorial() = shot("04_tutorial") { TutorialScreen {} }
     @Test fun puzzles() = shot("05_puzzles", 3000) { PuzzleScreen(PuzzleViewModel(app)) {} }
     @Test fun online() = shot("06_online") { OnlineScreen({}, {}) }
     @Test fun settings() = shot("07_settings") { SettingsScreen {} }
+    @Config(qualifiers = "w411dp-h4200dp-xxhdpi")
+    @Test fun settingsFull() = shot("07b_settings_full", theme = "light") { SettingsScreen {} }
     @Config(qualifiers = "w411dp-h3000dp-xxhdpi")
     @Test fun stats() {
         com.vchess.app.data.Ratings.clearForTests()

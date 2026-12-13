@@ -29,6 +29,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.FirstPage
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.automirrored.filled.LastPage
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -74,8 +77,9 @@ import io.github.alluhemanth.chess.core.piece.PieceColor
 
 /** Interactive opening study: book line with notes, free exploration, practice mode, Stockfish and AI review. */
 @Composable
-fun OpeningStudyScreen(vm: OpeningStudyViewModel, key: String, onBack: () -> Unit, open: (String) -> Unit) {
-    LaunchedEffect(key) { vm.load(key) }
+fun OpeningStudyScreen(vm: OpeningStudyViewModel, key: String, onBack: () -> Unit, open: (String) -> Unit,
+                       practice: Boolean = false, playFrom: (fen: String, color: String) -> Unit = { _, _ -> }) {
+    LaunchedEffect(key) { if (practice) vm.startReview(key) else vm.load(key) }
     val line = vm.line
     Column(Modifier.fillMaxSize().screenBackground().statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -85,6 +89,14 @@ fun OpeningStudyScreen(vm: OpeningStudyViewModel, key: String, onBack: () -> Uni
                 Text(listOfNotNull(line?.eco, line?.guide?.let { "for ${it.side}" }, line?.let { "${it.uci.size} plies" }).joinToString(" · "),
                     color = VColors.TextDim, fontSize = 12.sp)
             }
+            if (line != null && !vm.isPosition) IconButton(onClick = vm::toggleRepertoire) {
+                Icon(if (vm.inRepertoire) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                    if (vm.inRepertoire) "Remove from my repertoire" else "Add to my repertoire", tint = if (vm.inRepertoire) VColors.Accent else VColors.TextDim)
+            }
+            IconButton(onClick = {
+                val side = if (vm.mode == StudyMode.PRACTICE) vm.practiceSide else if (vm.flipped) PieceColor.BLACK else PieceColor.WHITE
+                playFrom(vm.fen, if (side == PieceColor.BLACK) "black" else "white")
+            }) { Icon(Icons.Filled.SmartToy, "Play this position vs computer", tint = VColors.TextDim) }
             IconButton(onClick = { vm.flipped = !vm.flipped }) { Icon(Icons.Filled.SwapVert, "Flip board", tint = VColors.TextDim) }
         }
         if (line == null) return@Column
@@ -162,6 +174,7 @@ private fun Controls(vm: OpeningStudyViewModel) {
 
 @Composable
 private fun ModeSwitch(vm: OpeningStudyViewModel) {
+    if (vm.isPosition) return
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(VColors.Surface).border(1.dp, VColors.Outline, RoundedCornerShape(12.dp)).padding(3.dp)) {
         listOf(StudyMode.STUDY to "Study", StudyMode.PRACTICE to "Practice").forEach { (m, label) ->
             val sel = vm.mode == m

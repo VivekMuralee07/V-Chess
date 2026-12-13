@@ -39,6 +39,10 @@ object BoardThemes {
             coordLight = Color(0xFFDCE8FF), coordDark = Color(0xFFDCE8FF)),
         BoardTheme("slate", "Slate Stone", Color(0xFFB7BDC6), Color(0xFF5B6371),
             listOf(Color(0xFF2E333B), Color(0xFF181B20), Color(0xFF3A4049)), 0f, pattern = "slate"),
+        // Accessibility: maximum light/dark separation, flat squares, bold coordinates.
+        BoardTheme("contrast", "High Contrast", Color(0xFFFFFFFF), Color(0xFF2B5BA8),
+            listOf(Color(0xFF000000), Color(0xFF000000), Color(0xFF000000)), 0f,
+            coordLight = Color(0xFF0B2350), coordDark = Color(0xFFFFFFFF)),
     )
     fun of(id: String) = all.firstOrNull { it.id == id } ?: all.first()
 }

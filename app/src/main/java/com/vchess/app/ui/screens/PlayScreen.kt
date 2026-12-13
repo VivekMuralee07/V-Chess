@@ -121,6 +121,7 @@ fun PlayScreen(vm: GameViewModel, go: (String) -> Unit, selectTab: (String) -> U
             IconButton(onClick = { go("settings") }) { Icon(Icons.Filled.Settings, "Settings", tint = VColors.TextDim) }
         }
 
+        com.vchess.app.ui.components.EngineDownloadBanner(Modifier.padding(bottom = 8.dp))
         active?.takeIf { it.moves.isNotEmpty() }?.let { g ->
             Spacer(Modifier.height(4.dp)); ResumeCard(g) { onResume(g) }
         }
@@ -159,6 +160,11 @@ fun PlayScreen(vm: GameViewModel, go: (String) -> Unit, selectTab: (String) -> U
             ModeTile("Puzzles", "Rating ${pr.puzzleRating}", "bN", Modifier.weight(1f), 3) { selectTab("puzzles") }
             ModeTile("Review games", "AI analysis", "wB", Modifier.weight(1f), 4) { go("history") }
         }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ModeTile("Import games", "Lichess · Chess.com", "bQ", Modifier.weight(1f), 5) { go("import") }
+            ModeTile("Board editor", "Set up any position", "wR", Modifier.weight(1f), 0) { go("editor") }
+        }
 
         // Ratings summary
         SectionLabel("Your ratings")
@@ -182,7 +188,15 @@ fun PlayScreen(vm: GameViewModel, go: (String) -> Unit, selectTab: (String) -> U
         Spacer(Modifier.height(24.dp))
     }
 
-    sheet?.let { mode -> SetupSheet(mode, onDismiss = { sheet = null }) { c, fen -> sheet = null; launch(vm, c, fen); onStarted() } }
+    // A position handed over by the board editor or "play from here" opens the setup sheet with it.
+    val pending = com.vchess.app.data.PendingSetup.fen
+    LaunchedEffect(pending) { if (pending != null) sheet = SheetMode.ENGINE }
+    sheet?.let { mode ->
+        val p = com.vchess.app.data.PendingSetup
+        SetupSheet(mode, onDismiss = { sheet = null; p.clear() }, initialFen = p.fen, initialColor = p.color, subtitle = p.title) { c, fen ->
+            sheet = null; p.clear(); launch(vm, c, fen); onStarted()
+        }
+    }
 }
 
 @Composable
@@ -286,19 +300,22 @@ private fun GameOfTheDay(boardTheme: String, pieceTheme: String) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun SetupSheet(mode: SheetMode, onDismiss: () -> Unit, onStart: (QuickConfig, String) -> Unit) {
+private fun SetupSheet(mode: SheetMode, onDismiss: () -> Unit, initialFen: String? = null, initialColor: String = "random",
+                       subtitle: String? = null, onStart: (QuickConfig, String) -> Unit) {
     val settings by Prefs.settings.collectAsState()
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var level by remember { mutableIntStateOf(settings.engineLevel.coerceIn(1, 10)) }
     var format by remember { mutableStateOf(if (mode == SheetMode.ENGINE) GameFormat.RAPID else GameFormat.BLITZ) }
     var tc by remember { mutableStateOf(TimeControl.presets[format]!!.let { it[it.size / 2] }) }
-    var color by remember { mutableStateOf("random") }
-    var showFen by remember { mutableStateOf(false) }
-    var fen by remember { mutableStateOf("") }
+    var color by remember { mutableStateOf(initialColor) }
+    var showFen by remember { mutableStateOf(initialFen != null) }
+    var fen by remember { mutableStateOf(initialFen ?: "") }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = VColors.Surface.compositeOver(VColors.Bg)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding()) {
             Text(if (mode == SheetMode.ENGINE) "Play vs Computer" else "Pass & Play", style = MaterialTheme.typography.titleLarge, color = VColors.Text)
+            subtitle?.let { Text(it, color = VColors.TextDim, fontSize = 13.sp) }
+            if (initialFen != null) Text("Starts from your position · unrated", color = VColors.Accent, fontSize = 12.sp)
             Spacer(Modifier.height(14.dp))
 
             if (mode == SheetMode.ENGINE) {

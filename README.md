@@ -16,10 +16,17 @@ A graphics-rich chess app for Android, written in Kotlin with Jetpack Compose.
 |---|---|
 | **Play vs Computer** | 10 levels from 🐣 Novice (~400) to 🐟 Stockfish Max (3500). The weakest levels play like humans by picking from Stockfish's top moves. Hints and takebacks are available, and you can start from a custom FEN. |
 | **Online multiplayer** | Create a **public** room (listed in the lobby) or a **private** one, and share its 6-letter code. Players join by code or from the public list. Includes clock sync, draw offers, resign, rematch, chat and quick emotes. No account or server setup is needed. |
+| **Quick pair & spectating** | **Quick pair** matches you with anyone seeking the same time control. Public games in progress are listed under **Watch live games**, and anyone can follow the moves and clocks. |
 | **Pass & Play** | Two players on one device. |
 | **Time controls** | 🚀 Bullet (½+0, 1+0, 1+1, 2+1) · ⚡ Blitz (3+0, 3+2, 5+0, 5+3) · ⏱ Rapid (10+0, 10+5, 15+10, 20+0) · 🏛 Classical (30+0, 30+20, 45+15, 60+30) · ∞ Casual. Uses Fischer increments, a low-time warning, and the timeout-vs-insufficient-material rule. |
 | **AI game review** | After every game, Stockfish evaluates each position and labels each move Brilliant / Great / Best / Excellent / Good / Book / Inaccuracy / Mistake / Missed win / Blunder. You get per-side accuracy, an estimated performance rating, an interactive eval graph and best-move arrows. The **AI Coach** writes a plain-English review using Claude (add your API key in Settings) and falls back to an offline coach without a key. |
 | **Puzzles** | 844 bundled Lichess puzzles (CC0), rated 400–2800, filterable by theme. Puzzle rating, streaks, the **daily Lichess puzzle**, fresh puzzles from Lichess, and **import** from a Lichess CSV, JSON, or `FEN;uci uci …` lines. |
+| **Puzzle Rush & daily streak** | Solve as many puzzles as you can in 3 minutes (3 lives; puzzles get harder as you go). A day streak counts days with a solved puzzle, finished game or drill. Optional daily reminder notification and a **home-screen widget** with the puzzle of the day. |
+| **Training** | **Endgame trainer** with 9 drills (basic mates, opposition, Lucena, Philidor, bishop + knight) played against Stockfish. **My repertoire** schedules opening lines for spaced-repetition review. Start a bot game from any opening position, or set up a position in the **board editor** and analyse or play it. |
+| **Import games** | Fetch your recent games from **Lichess** or **Chess.com** by username and review them with Stockfish and the AI coach. |
+| **Share** | Share a position as a picture or a whole game as an animated GIF. |
+| **Accessibility** | TalkBack reads every square ("e4, white knight") and double-tap moves pieces. Also a high-contrast board and larger text sizes. |
+| **Backup & restore** | Export games, ratings, progress and settings to a JSON file and restore them on another phone. The Claude API key is never included. |
 | **Tutorial ("i" button)** | 14 illustrated lessons with live board diagrams and animated demos: the board, every piece, castling, en passant, promotion, check/checkmate, draws, time controls and strategy tips. |
 | **Graphics** | Procedurally rendered wooden boards (walnut, maple, ebony, teak) plus marble, club and neon styles, with grain, knots, bevels, lacquer sheen and a raised frame. Pieces have lacquered gradient shading with specular highlights and contact shadows. Animations include piece slides with lift, drag-and-drop with pick-up scaling, capture particle bursts, a pulsing check glow, a 3D card-flip board rotation, confetti, an aurora background, a shimmering title and an auto-playing 3D hero board (Morphy's Opera Game). |
 | **In-app updates** | Checks GitHub Releases, downloads the new APK with progress, and installs it through the system package installer. |
@@ -36,7 +43,7 @@ Requirements: JDK 17+, Android SDK 36, NDK `27.2.12479018`, and CMake `3.22.1`.
 SHOTS=1 ./gradlew :app:testDebugUnitTest -PskipNative=true --tests '*ScreenshotTest*'   # renders screens to app/build/shots
 ```
 
-The two Stockfish NNUE networks (`nn-1c0000000000.nnue`, about 75 MB, and `nn-37f18f62d772.nnue`) are downloaded into `app/src/main/assets/nnue/` by the `downloadNnue` task on the first build and checked by SHA-256. They are not committed to git. Native libraries are built for `arm64-v8a`, `armeabi-v7a` and `x86_64`. On any other ABI, the app falls back to a pure-Kotlin engine.
+The two Stockfish NNUE networks (`nn-1c0000000000.nnue`, about 75 MB, and `nn-37f18f62d772.nnue`) are not bundled in the APK: the app downloads them on first launch (`engine/EngineNets.kt`, checked by SHA-256) and uses the built-in V-Chess Lite engine until they arrive. Native libraries are built for `arm64-v8a`, `armeabi-v7a` and `x86_64`. On any other ABI, the app falls back to a pure-Kotlin engine.
 
 ## Releases & in-app updates
 
@@ -68,7 +75,7 @@ Public brokers are shared infrastructure, so for production use run your own (fo
 ```
 app/src/main/
 ├── cpp/                  bridge.cpp + CMakeLists.txt (JNI) and vendored Stockfish 17.1 sources
-├── assets/               puzzles.json, nnue/ (downloaded)
+├── assets/               puzzles.json, openings, piece sets
 └── java/com/vchess/app/
     ├── chess/            ChessModel (wraps chess-core-kmp), TimeControl
     ├── engine/           StockfishBridge (JNI), StockfishEngine (UCI), FallbackEngine, Difficulty

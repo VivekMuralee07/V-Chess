@@ -36,6 +36,14 @@ sealed class OnlineEvent {
     data class OpponentConnection(val connected: Boolean) : OnlineEvent()
 }
 
+/** What a spectator sees of a game in progress. */
+data class SpectateState(
+    val code: String, val white: String, val black: String, val tc: TimeControl?,
+    val moves: List<String> = emptyList(), val synced: Boolean = false,
+    val whiteMs: Long = 0, val blackMs: Long = 0, val clockAt: Long = 0,
+    val ended: String? = null,
+)
+
 /**
  * One online room. The host creates a code (optionally listed in the public lobby);
  * the guest joins by code. All traffic goes through the room topic; each side ignores
@@ -58,6 +66,11 @@ object OnlineSession {
     val status = MutableStateFlow(OnlineStatus.IDLE)
     val roomCode = MutableStateFlow<String?>(null)
     val lobby = MutableStateFlow<List<RoomInfo>>(emptyList())
+    val live = MutableStateFlow<List<LiveInfo>>(emptyList())
+    /** True while Quick pair is looking for an opponent. */
+    val quickSearching = MutableStateFlow(false)
+    /** Non-null while watching someone else's game. */
+    val spectate = MutableStateFlow<SpectateState?>(null)
     private val _events = MutableSharedFlow<OnlineEvent>(extraBufferCapacity = 64)
     val events: SharedFlow<OnlineEvent> = _events
 
@@ -71,6 +84,11 @@ object OnlineSession {
     private var guestId: String? = null
     private var lastSeen = 0L
     private var brokers: List<String> = DEFAULT_BROKERS
+    private var quickTc: TimeControl? = null
+    private var quickRoom = false
+    private val quickTried = mutableSetOf<String>()
+    private var spectating = false
+    private var spectateHostId: String? = null
 
     fun configure(name: String, brokerUrl: String?) {
         myName = name.ifBlank { "Player" }
@@ -105,35 +123,75 @@ object OnlineSession {
     fun refreshLobby() = scope.launch {
         val c = ensureClient() ?: return@launch
         if (status.value == OnlineStatus.CONNECTING) status.value = OnlineStatus.IDLE
-        lobby.value = emptyList()
+        lobby.value = emptyList(); live.value = emptyList()
         c.subscribe(Topics.LOBBY_ALL)
+        c.subscribe(Topics.LIVE_ALL)
     }
 
-    fun host(tc: TimeControl, hostColor: String, public: Boolean) = scope.launch {
+    fun host(tc: TimeControl, hostColor: String, public: Boolean) = scope.launch { hostInternal(tc, hostColor, public, quick = false) }
+
+    private suspend fun hostInternal(tc: TimeControl, hostColor: String, public: Boolean, quick: Boolean) {
         leaveInternal()
-        val c = ensureClient() ?: return@launch
-        isHost = true; timeControl = tc; hostColorPref = hostColor; publicRoom = public; guestId = null
+        val c = ensureClient() ?: return
+        isHost = true; timeControl = tc; hostColorPref = hostColor; publicRoom = public; guestId = null; quickRoom = quick
         val code = newCode()
         roomCode.value = code
         c.subscribe(Topics.room(code))
         status.value = OnlineStatus.WAITING_FOR_OPPONENT
         if (public) jobs += scope.launch {
             while (isActive && status.value == OnlineStatus.WAITING_FOR_OPPONENT) {
-                publishLobby(code); delay(45_000)
+                publishLobby(code); delay(if (quick) 20_000 else 45_000)
             }
         }
     }
 
+    /**
+     * Quick pair: joins a waiting Quick-pair room with the same time control, or opens one and
+     * waits. If two players open rooms at the same moment, the one with the larger id joins the other.
+     */
+    fun quickPair(tc: TimeControl) = scope.launch {
+        quickTried.clear(); quickTc = tc; quickSearching.value = true
+        quickStep()
+    }
+
+    private suspend fun quickStep() {
+        val tc = quickTc ?: return
+        leaveInternal()
+        val c = ensureClient() ?: run { stopQuick(); return }
+        lobby.value = emptyList()
+        c.subscribe(Topics.LOBBY_ALL)
+        delay(2500)
+        if (quickTc == null) return
+        val match = lobby.value.filter { it.quick && it.tc == tc && it.code !in quickTried && System.currentTimeMillis() - it.updatedAt < 2 * 60_000 }
+            .maxByOrNull { it.updatedAt }
+        if (match != null) { quickTried += match.code; joinInternal(match.code) }
+        else hostInternal(tc, "random", public = true, quick = true)
+    }
+
+    private fun stopQuick() { quickTc = null; quickSearching.value = false }
+
     private fun publishLobby(code: String) {
-        val info = RoomInfo(code, myName, myId, timeControl, hostColorPref, System.currentTimeMillis())
+        val info = RoomInfo(code, myName, myId, timeControl, hostColorPref, System.currentTimeMillis(), quick = quickRoom)
         client?.publish(Topics.lobby(code), onlineJson.encodeToString(RoomInfo.serializer(), info), retain = true)
     }
 
     private fun clearLobby(code: String) { client?.publish(Topics.lobby(code), "", retain = true) }
 
-    fun join(code: String) = scope.launch {
+    /** Lists a public game in progress so others can watch it. */
+    private fun publishLive() {
+        val code = roomCode.value ?: return
+        if (!isHost || !publicRoom) return
+        val (w, b) = if (iAmWhite) myName to opponentName else opponentName to myName
+        client?.publish(Topics.live(code), onlineJson.encodeToString(LiveInfo.serializer(), LiveInfo(code, w, b, timeControl, System.currentTimeMillis())), retain = true)
+    }
+
+    private fun clearLive(code: String) { client?.publish(Topics.live(code), "", retain = true) }
+
+    fun join(code: String) = scope.launch { stopQuick(); joinInternal(code) }
+
+    private suspend fun joinInternal(code: String) {
         leaveInternal()
-        val c = ensureClient() ?: return@launch
+        val c = ensureClient() ?: return
         isHost = false
         val clean = code.trim().uppercase()
         roomCode.value = clean
@@ -144,9 +202,10 @@ object OnlineSession {
         // Retry join a few times in case the host's subscription was briefly offline.
         repeat(5) {
             delay(3000)
-            if (status.value != OnlineStatus.JOINING) return@launch
+            if (status.value != OnlineStatus.JOINING || roomCode.value != clean) return
             send(RoomMsg("join", myId, name = myName))
         }
+        if (status.value == OnlineStatus.JOINING && quickTc != null) { quickStep(); return }
         if (status.value == OnlineStatus.JOINING) {
             status.value = OnlineStatus.FAILED
             _events.tryEmit(OnlineEvent.Error("Room $clean not found or the host is offline."))
@@ -169,10 +228,74 @@ object OnlineSession {
     fun acceptRematch() {
         iAmWhite = !iAmWhite
         send(RoomMsg("rematch_accept", myId, hostIsWhite = if (isHost) iAmWhite else !iAmWhite))
+        publishLive()
         _events.tryEmit(OnlineEvent.Started(iAmWhite, opponentName, timeControl))
     }
 
-    fun leave() = scope.launch { leaveInternal() }
+    fun leave() = scope.launch { stopQuick(); leaveInternal() }
+
+    /** Watch a live public game. Spectators only listen; they ask the host once for the moves so far. */
+    fun watch(info: LiveInfo) = scope.launch {
+        stopQuick()
+        leaveInternal()
+        val c = ensureClient() ?: return@launch
+        if (status.value == OnlineStatus.CONNECTING) status.value = OnlineStatus.IDLE
+        spectating = true; spectateHostId = null; spectateHostWhite = null; spectateHostName = null; spectateGuestName = null
+        roomCode.value = info.code
+        spectate.value = SpectateState(info.code, info.white, info.black, info.tc)
+        c.subscribe(Topics.room(info.code))
+        repeat(6) {
+            delay(if (it == 0) 400 else 2500)
+            if (!spectating || spectate.value?.synced == true) return@launch
+            send(RoomMsg("watch", myId, name = myName))
+        }
+        if (spectating && spectate.value?.synced != true) {
+            spectate.value = spectate.value?.copy(ended = "Couldn't reach the players — the game may have finished.")
+        }
+    }
+
+    fun stopWatching() = scope.launch { leaveInternal() }
+
+    private fun onSpectatorMessage(msg: RoomMsg) {
+        val st = spectate.value ?: return
+        val hw = spectateHostWhite
+        fun sideOf(id: String): Boolean? = hw?.let { if (id == spectateHostId) it else !it }
+        when (msg.type) {
+            "sync" -> if (msg.guest == myId) {
+                spectateHostId = msg.from; spectateHostWhite = msg.hostIsWhite
+                spectateHostName = msg.name; spectateGuestName = msg.text
+                val (w, b) = if (msg.hostIsWhite) msg.name to msg.text else msg.text to msg.name
+                spectate.value = st.copy(white = w.ifBlank { st.white }, black = b.ifBlank { st.black }, tc = msg.tc ?: st.tc,
+                    moves = msg.moves.split(" ").filter { it.isNotBlank() }, synced = true,
+                    whiteMs = msg.whiteMs, blackMs = msg.blackMs, clockAt = System.currentTimeMillis(), ended = null)
+            }
+            "move" -> if (st.synced && st.ended == null) {
+                when {
+                    msg.ply == st.moves.size -> spectate.value = st.copy(moves = st.moves + msg.uci, whiteMs = msg.whiteMs, blackMs = msg.blackMs,
+                        clockAt = System.currentTimeMillis())
+                    msg.ply > st.moves.size -> send(RoomMsg("watch", myId, name = myName))   // missed a move: resync
+                }
+            }
+            "resign" -> spectate.value = st.copy(ended = sideOf(msg.from)?.let { if (it) "${st.white} resigned · 0-1" else "${st.black} resigned · 1-0" }
+                ?: "A player resigned")
+            "draw_accept" -> spectate.value = st.copy(ended = "Draw agreed · ½-½")
+            "flag" -> spectate.value = st.copy(ended = sideOf(msg.from)?.let { if (it) "${st.black} ran out of time · 1-0" else "${st.white} ran out of time · 0-1" }
+                ?: "Game over on time")
+            "leave" -> if (st.ended == null) spectate.value = st.copy(ended = "A player left the game")
+            "rematch_accept" -> {
+                // A rematch starts in the same room; the message says the host's new colour.
+                val hostWhite = msg.hostIsWhite
+                spectateHostWhite = hostWhite
+                val h = spectateHostName ?: st.white; val g = spectateGuestName ?: st.black
+                spectate.value = st.copy(white = if (hostWhite) h else g, black = if (hostWhite) g else h, moves = emptyList(), ended = null,
+                    whiteMs = st.tc?.let { it.baseSeconds * 1000L } ?: 0, blackMs = st.tc?.let { it.baseSeconds * 1000L } ?: 0, clockAt = 0)
+            }
+        }
+    }
+
+    private var spectateHostWhite: Boolean? = null
+    private var spectateHostName: String? = null
+    private var spectateGuestName: String? = null
 
     /** Details needed to rejoin the current room after the app restarts (null if not playing). */
     fun resumeInfo(): com.vchess.app.data.OnlineResume? {
@@ -203,10 +326,13 @@ object OnlineSession {
     }
 
     private fun leaveInternal() {
-        if (roomCode.value != null) {
+        if (roomCode.value != null && !spectating) {
             send(RoomMsg("leave", myId))
-            if (isHost) roomCode.value?.let { clearLobby(it) }
+            if (isHost) roomCode.value?.let { clearLobby(it); clearLive(it) }
         }
+        spectating = false
+        spectate.value = null
+        quickRoom = false
         jobs.drop(1).forEach { it.cancel() }
         jobs = jobs.take(1).toMutableList()
         roomCode.value = null
@@ -218,7 +344,9 @@ object OnlineSession {
         lastSeen = System.currentTimeMillis()
         opponentQuiet = false
         jobs += scope.launch {
+            var beat = 0
             while (isActive && status.value == OnlineStatus.PLAYING) {
+                if (beat++ % 12 == 0) publishLive()
                 send(RoomMsg("ping", myId))
                 delay(5_000)
                 // While our own connection is down we can't hear the opponent: don't count that against them.
@@ -236,10 +364,35 @@ object OnlineSession {
             val info = if (m.payload.isBlank()) null else runCatching { onlineJson.decodeFromString(RoomInfo.serializer(), m.payload) }.getOrNull()
             val fresh = info?.takeIf { System.currentTimeMillis() - it.updatedAt < 10 * 60_000 && it.hostId != myId }
             lobby.value = (lobby.value.filter { it.code != code } + listOfNotNull(fresh)).sortedByDescending { it.updatedAt }
+            // Quick pair race: both opened a room at once — the larger id joins the smaller one's room.
+            val qt = quickTc
+            if (fresh != null && qt != null && fresh.quick && fresh.tc == qt && isHost && status.value == OnlineStatus.WAITING_FOR_OPPONENT &&
+                fresh.hostId < myId && fresh.code !in quickTried) {
+                quickTried += fresh.code
+                scope.launch { joinInternal(fresh.code) }
+            }
+            return
+        }
+        if (m.topic.startsWith("vchess/v1/live/")) {
+            val code = m.topic.substringAfterLast('/')
+            val info = if (m.payload.isBlank()) null else runCatching { onlineJson.decodeFromString(LiveInfo.serializer(), m.payload) }.getOrNull()
+            val fresh = info?.takeIf { System.currentTimeMillis() - it.updatedAt < 3 * 60_000 && it.code != roomCode.value }
+            live.value = (live.value.filter { it.code != code } + listOfNotNull(fresh)).sortedByDescending { it.updatedAt }
             return
         }
         val msg = runCatching { onlineJson.decodeFromString(RoomMsg.serializer(), m.payload) }.getOrNull() ?: return
         if (msg.from == myId) return
+        if (spectating) { onSpectatorMessage(msg); return }
+        if (msg.type == "watch") {
+            // Only the host answers spectators, with a sync addressed to them alone.
+            if (isHost && status.value == OnlineStatus.PLAYING) stateProvider?.invoke()?.let { st ->
+                send(RoomMsg("sync", myId, name = myName, text = opponentName, hostIsWhite = iAmWhite, tc = timeControl, guest = msg.from,
+                    moves = st.moves.joinToString(" "), whiteMs = st.whiteMs, blackMs = st.blackMs))
+            }
+            return
+        }
+        // A sync meant for a spectator is not for us.
+        if (msg.type == "sync" && msg.guest.isNotEmpty() && msg.guest != myId) return
         lastSeen = System.currentTimeMillis()
         if (opponentQuiet) { opponentQuiet = false; _events.tryEmit(OnlineEvent.OpponentConnection(true)) }
         when (msg.type) {
@@ -252,6 +405,7 @@ object OnlineSession {
                     roomCode.value?.let { clearLobby(it) }
                     if (status.value != OnlineStatus.PLAYING) {
                         status.value = OnlineStatus.PLAYING
+                        stopQuick()
                         _events.tryEmit(OnlineEvent.Started(iAmWhite, opponentName, timeControl))
                         startHeartbeat()
                     }
@@ -262,10 +416,12 @@ object OnlineSession {
                 iAmWhite = !msg.hostIsWhite
                 timeControl = msg.tc ?: timeControl
                 status.value = OnlineStatus.PLAYING
+                stopQuick()
                 _events.tryEmit(OnlineEvent.Started(iAmWhite, opponentName, timeControl))
                 startHeartbeat()
             }
             "reject" -> if (msg.guest == myId) {
+                if (quickTc != null) { scope.launch { quickStep() }; return }
                 status.value = OnlineStatus.FAILED
                 _events.tryEmit(OnlineEvent.Error(msg.text.ifBlank { "Room is full" }))
             }
@@ -280,6 +436,7 @@ object OnlineSession {
             "rematch_accept" -> {
                 iAmWhite = if (isHost) msg.hostIsWhite else !msg.hostIsWhite
                 _events.tryEmit(OnlineEvent.RematchAccepted)
+                publishLive()
                 _events.tryEmit(OnlineEvent.Started(iAmWhite, opponentName, timeControl))
             }
             "leave" -> _events.tryEmit(OnlineEvent.OpponentLeft)

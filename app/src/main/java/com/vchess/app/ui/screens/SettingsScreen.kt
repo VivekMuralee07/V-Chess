@@ -1,5 +1,9 @@
 package com.vchess.app.ui.screens
 
+import androidx.activity.result.contract.ActivityResultContracts
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -151,12 +155,40 @@ fun SettingsScreen(onBack: () -> Unit) {
         Text("Animation speed: ${"%.1f".format(s.animSpeed)}×", color = VColors.Text, modifier = Modifier.padding(top = 8.dp))
         Slider(s.animSpeed, { v -> Prefs.update { it.copy(animSpeed = v) } }, valueRange = 0.5f..2f)
 
+        SectionTitle("Accessibility")
+        Text("Text size", color = VColors.Text)
+        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(10.dp)).background(VColors.SurfaceHi).padding(3.dp)) {
+            listOf(1f to "Default", 1.15f to "Large", 1.3f to "Largest").forEach { (v, label) ->
+                val sel = kotlin.math.abs(s.textScale - v) < 0.01f
+                Box(Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(if (sel) VColors.Surface else Color.Transparent)
+                    .clickable { Prefs.update { it.copy(textScale = v) } }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                    Text(label, color = if (sel) VColors.Text else VColors.TextDim, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
+                }
+            }
+        }
+        ToggleRow("High-contrast board and pieces", s.highContrast) { v ->
+            Prefs.update { if (v) it.copy(highContrast = true, boardTheme = "contrast", pieceTheme = "flat") else it.copy(highContrast = false, boardTheme = "walnut", pieceTheme = "chessnut") }
+        }
+        Text("With TalkBack on, each square is read out (\"e4, white knight\"); double-tap to select a piece, then double-tap a target square.",
+            color = VColors.TextDim, fontSize = 12.sp)
+
+        SectionTitle("Backup & restore")
+        BackupSettings()
+
         SectionTitle("Sound & feel")
         ToggleRow("Sound effects", s.sound) { v -> Prefs.update { it.copy(sound = v) } }
         ToggleRow("Haptic feedback", s.haptics) { v -> Prefs.update { it.copy(haptics = v) } }
 
+        SectionTitle("Daily puzzle reminder")
+        DailyReminderSettings()
+
         SectionTitle("Engine & analysis")
-        Text(if (StockfishBridge.available) "Engine: Stockfish 17.1 NNUE (native)" else "Engine: V-Chess Lite (native Stockfish unavailable)", color = VColors.TextDim, fontSize = 13.sp)
+        Text(when {
+            !StockfishBridge.available -> "Engine: V-Chess Lite (native Stockfish unavailable)"
+            com.vchess.app.engine.EngineNets.isReady -> "Engine: Stockfish 17.1 NNUE (native)"
+            else -> "Engine: V-Chess Lite until Stockfish finishes downloading"
+        }, color = VColors.TextDim, fontSize = 13.sp)
+        com.vchess.app.ui.components.EngineDownloadBanner(Modifier.padding(top = 8.dp), showWhenReady = false)
         Text("Review depth: ${s.analysisDepth}", color = VColors.Text, modifier = Modifier.padding(top = 8.dp))
         Slider(s.analysisDepth.toFloat(), { v -> Prefs.update { it.copy(analysisDepth = v.toInt()) } }, valueRange = 8f..22f, steps = 13)
 
@@ -184,6 +216,63 @@ fun SettingsScreen(onBack: () -> Unit) {
 • AI coaching: Claude by Anthropic""", color = VColors.TextDim, fontSize = 12.sp)
         BottomSpacer()
     }
+}
+
+@Composable
+private fun BackupSettings() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var msg by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            msg = runCatching { com.vchess.app.data.Backup.exportTo(context, uri) }
+                .fold({ "Backup saved." to true }, { "Couldn't save the backup: ${it.message}" to false })
+        }
+    }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            msg = runCatching { com.vchess.app.data.Backup.importFrom(context, uri) }
+                .fold({ "Restored: ${it.games} new game(s), ${it.ratedGames} rated games, ${it.settings} settings." to true },
+                    { "Couldn't restore: ${it.message}" to false })
+        }
+    }
+    Text("Save your games, ratings, puzzle and opening progress, repertoire, streaks and settings to a file — e.g. before switching phones. Your Claude API key is not included.",
+        color = VColors.TextDim, fontSize = 13.sp)
+    Spacer(Modifier.height(8.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        GlowButton("Back up", Modifier.weight(1f), brush = VColors.tealBrush) {
+            val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+            save.launch("v-chess-backup-$date.json")
+        }
+        GlowButton("Restore", Modifier.weight(1f), brush = VColors.neutralBrush) { open.launch(arrayOf("application/json", "text/*", "*/*")) }
+    }
+    msg?.let { (t, ok) -> Text(t, color = if (ok) VColors.Good else VColors.Bad, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)) }
+}
+
+@Composable
+private fun DailyReminderSettings() {
+    val context = LocalContext.current
+    val daily = com.vchess.app.data.Daily
+    var denied by remember { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        denied = !ok
+        daily.setReminder(ok); com.vchess.app.daily.Reminders.schedule(context)
+    }
+    Text("🔥 Day streak: ${daily.currentStreak} (best ${daily.bestStreak}). Solve a puzzle, finish a game or a drill each day to keep it.",
+        color = VColors.TextDim, fontSize = 13.sp)
+    ToggleRow("Remind me to solve the daily puzzle", daily.reminder) { on ->
+        if (on && android.os.Build.VERSION.SDK_INT >= 33 && !com.vchess.app.daily.Reminders.canNotify(context)) {
+            permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else { daily.setReminder(on); com.vchess.app.daily.Reminders.schedule(context) }
+    }
+    if (daily.reminder) {
+        Text("Reminder time: %02d:00".format(daily.reminderHour), color = VColors.Text)
+        Slider(daily.reminderHour.toFloat(), { v -> daily.setReminder(true, v.toInt()) }, valueRange = 6f..23f, steps = 16,
+            onValueChangeFinished = { com.vchess.app.daily.Reminders.schedule(context) })
+        Text("Skipped on days you have already played.", color = VColors.TextDim, fontSize = 12.sp)
+    }
+    if (denied) Text("Notifications are blocked for V-Chess. Allow them in system settings to get reminders.", color = VColors.Bad, fontSize = 12.sp)
+    Text("Tip: add the V-Chess widget to your home screen to see the puzzle of the day.", color = VColors.TextDim, fontSize = 12.sp)
 }
 
 @Composable
