@@ -105,6 +105,18 @@ class FallbackEngine : ChessEngine {
 
 object Engines {
     private val fallback by lazy { FallbackEngine() }
-    fun get(context: android.content.Context): ChessEngine =
-        if (StockfishBridge.available) StockfishEngine.get(context) else fallback
+    @Volatile private var smart: ChessEngine? = null
+
+    /** Stockfish once its networks are downloaded, the built-in engine until then (decided per call). */
+    fun get(context: android.content.Context): ChessEngine = smart ?: synchronized(this) {
+        smart ?: object : ChessEngine {
+            private val app = context.applicationContext
+            private fun pick(): ChessEngine = if (StockfishBridge.available && EngineNets.isReady) StockfishEngine.get(app) else fallback
+            override val displayName get() = pick().displayName
+            override val isNative get() = pick().isNative
+            override suspend fun bestMove(fen: String, level: Difficulty, clock: EngineClock?) = pick().bestMove(fen, level, clock)
+            override suspend fun analyse(fen: String, depth: Int, multiPv: Int, movetimeMs: Long) = pick().analyse(fen, depth, multiPv, movetimeMs)
+            override suspend fun newGame() = pick().newGame()
+        }.also { smart = it }
+    }
 }

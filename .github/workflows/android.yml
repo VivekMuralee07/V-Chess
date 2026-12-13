@@ -32,12 +32,6 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Cache NNUE networks
-        uses: actions/cache@v4
-        with:
-          path: app/src/main/assets/nnue
-          key: nnue-sf17.1-1c0000000000-37f18f62d772
-
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest -PskipNative=true
 

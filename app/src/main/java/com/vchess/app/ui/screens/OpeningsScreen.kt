@@ -62,7 +62,7 @@ private fun CatalogLine.matches(f: String) = when (f) {
 
 /** The Openings tab: hand-written guides plus the full catalogue of named lines, all openable on a study board. */
 @Composable
-fun OpeningsScreen(open: (String) -> Unit) {
+fun OpeningsScreen(open: (String) -> Unit, review: (String) -> Unit = open) {
     val guides = OpeningLibrary.explained
     val catalog = OpeningLibrary.catalog
     val mastered = OpeningLibrary.mastered
@@ -97,6 +97,8 @@ fun OpeningsScreen(open: (String) -> Unit) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 filters.forEach { f -> FilterPill(f, f == filter) { filter = f } }
             }
+            Spacer(Modifier.height(18.dp))
+            RepertoireCard(open, review)
             Spacer(Modifier.height(18.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Explained guides", color = VColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -181,6 +183,40 @@ private fun LineRow(l: CatalogLine, indent: Boolean = false, onClick: () -> Unit
         Column(Modifier.weight(1f)) {
             Text(if (indent && l.variation.isNotEmpty()) l.variation else l.name, color = VColors.Text, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text("${l.eco} · ${l.uci.size} plies", color = VColors.TextDim, fontSize = 11.sp)
+        }
+    }
+}
+
+/** "My repertoire": lines saved with the bookmark, reviewed with spaced repetition. */
+@Composable
+private fun RepertoireCard(open: (String) -> Unit, review: (String) -> Unit) {
+    val entries = com.vchess.app.data.Repertoire.entries
+    val today = com.vchess.app.data.Repertoire.today()
+    val due = entries.filter { it.due <= today }.sortedBy { it.due }
+    val shape = RoundedCornerShape(14.dp)
+    Column(Modifier.fillMaxWidth().clip(shape).background(VColors.Surface).border(1.dp, if (due.isNotEmpty()) VColors.Accent else VColors.Outline, shape).padding(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("My repertoire", color = VColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (entries.isEmpty()) "Tap the bookmark on any opening to add it here."
+                    else "${entries.size} line${if (entries.size == 1) "" else "s"} · ${if (due.isEmpty()) "nothing due today" else "${due.size} due for review"}",
+                    color = VColors.TextDim, fontSize = 12.sp)
+            }
+            if (due.isNotEmpty()) com.vchess.app.ui.components.GlowButton("Review ${due.size}", Modifier.width(120.dp)) { review(due.first().key) }
+        }
+        if (entries.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            entries.sortedBy { it.due }.take(8).forEach { e ->
+                Row(Modifier.fillMaxWidth().clickable { open(e.key) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(e.title, color = VColors.Text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val d = e.due - today
+                        Text("as ${e.side} · box ${e.box}/5 · " + when { d <= 0 -> "due now"; d == 1L -> "due tomorrow"; else -> "due in $d days" },
+                            color = if (d <= 0) VColors.Accent else VColors.TextDim, fontSize = 11.sp)
+                    }
+                    Text("Practise", color = VColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { review(e.key) }.padding(6.dp))
+                }
+            }
         }
     }
 }

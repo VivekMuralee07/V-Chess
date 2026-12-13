@@ -451,6 +451,7 @@ private fun StatusText(vm: GameViewModel) {
         o != null -> "${vm.resultTitle()} · ${o.reason.label}"
         vm.viewPly != null -> "Viewing move ${vm.viewPly!! + 1} · tap the board to return"
         vm.premove != null -> "Pre-move queued · tap the board to cancel"
+        vm.drill != null && vm.isMyTurn -> "Drill: ${if (vm.drill!!.goal == "win") "win the game" else "hold the draw"} · ${vm.drill!!.title}"
         vm.engineThinking && vm.mode == GameMode.ENGINE && !vm.isMyTurn -> "${BotPersonas.of(vm.difficulty.level).name} is thinking…"
         vm.checkSquare != null -> "Check! ${if (vm.activeColor == PieceColor.WHITE) "White" else "Black"} must respond"
         vm.mode == GameMode.LOCAL || vm.isMyTurn -> "${if (vm.activeColor == PieceColor.WHITE) "White" else "Black"} to move"
@@ -580,7 +581,11 @@ private fun ResultCard(vm: GameViewModel, won: Boolean, onReview: () -> Unit, on
                 Text("${p.name}: " + when { o.winner == null -> "A fair result. Again?"; won -> "Well played. You earned that one."; else -> "Good game! Want a rematch?" },
                     color = VColors.TextDim, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
             }
-            if (vm.mode == GameMode.ENGINE && !vm.rated) Text("Unrated game (hint or takeback used)", color = VColors.TextDim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            vm.drill?.let { d ->
+                Text(if (vm.drillPassed == true) "Endgame drill \"${d.title}\" complete." else "Tip: ${d.tip}", color = VColors.Text, fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 6.dp))
+            }
+            if (vm.mode == GameMode.ENGINE && !vm.rated && vm.drill == null) Text("Unrated game (hint, takeback or custom position)", color = VColors.TextDim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
             vm.ratedResult?.let { r ->
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.clip(RoundedCornerShape(10.dp)).background(VColors.SurfaceHi).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -592,7 +597,7 @@ private fun ResultCard(vm: GameViewModel, won: Boolean, onReview: () -> Unit, on
             Spacer(Modifier.height(18.dp))
             if (vm.savedGameId != null) GlowButton("Review with AI Coach", Modifier.fillMaxWidth(), onClick = onReview)
             Spacer(Modifier.height(8.dp))
-            GlowButton(if (vm.mode == GameMode.ONLINE && vm.rematchOffered) "Accept rematch" else "Rematch", Modifier.fillMaxWidth(), brush = VColors.neutralBrush, onClick = onRematch)
+            GlowButton(if (vm.mode == GameMode.ONLINE && vm.rematchOffered) "Accept rematch" else if (vm.drill != null) "Try the drill again" else "Rematch", Modifier.fillMaxWidth(), brush = VColors.neutralBrush, onClick = onRematch)
             Row {
                 TextButton(onClick = onClose) { Text("View board", color = VColors.TextDim) }
                 TextButton(onClick = onHome) { Text("Home", color = VColors.TextDim) }

@@ -1,5 +1,3 @@
-import java.net.URI
-import java.security.MessageDigest
 
 plugins {
     id("com.android.application")
@@ -87,11 +85,10 @@ android {
             if (System.getenv("SHOTS") == null) it.exclude("**/ScreenshotTest*")
         }
     }
-    androidResources {
-        noCompress += listOf("nnue")
-    }
     packaging {
-        resources.excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES", "META-INF/INDEX.LIST")
+        resources.excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES", "META-INF/INDEX.LIST",
+            // GraalVM native-image metadata from the Anthropic SDK: unused on Android (4 MB).
+            "META-INF/native-image/**")
     }
 }
 
@@ -99,42 +96,7 @@ kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
-// ---- Stockfish NNUE networks: downloaded once into assets, verified by SHA-256 prefix ----
-val nnueNets = listOf("nn-1c0000000000.nnue", "nn-37f18f62d772.nnue")
-val nnueDir = layout.projectDirectory.dir("src/main/assets/nnue")
-val downloadNnue by tasks.registering {
-    description = "Downloads the Stockfish 17.1 NNUE networks into assets/nnue"
-    outputs.dir(nnueDir)
-    doLast {
-        val dir = nnueDir.asFile.apply { mkdirs() }
-        nnueNets.forEach { name ->
-            val target = File(dir, name)
-            val expected = name.removePrefix("nn-").removeSuffix(".nnue")
-            fun ok(f: File) = f.exists() && MessageDigest.getInstance("SHA-256")
-                .digest(f.readBytes()).joinToString("") { "%02x".format(it) }.startsWith(expected)
-            if (ok(target)) return@forEach
-            val mirrors = listOf(
-                "https://tests.stockfishchess.org/api/nn/$name",
-                "https://github.com/official-stockfish/networks/raw/master/$name",
-                "https://raw.githubusercontent.com/BenjyRead/JNI-Stockfish/main/sample-nnue/$name",
-            )
-            for (url in mirrors) {
-                try {
-                    logger.lifecycle("Downloading $name from $url")
-                    URI(url).toURL().openStream().use { input -> target.outputStream().use { input.copyTo(it) } }
-                    if (ok(target)) break else target.delete()
-                } catch (e: Exception) {
-                    logger.warn("  failed: ${e.message}")
-                    target.delete()
-                }
-            }
-            if (!ok(target)) throw GradleException("Could not download NNUE network $name")
-        }
-    }
-}
-if (!skipNative) {
-    tasks.named("preBuild") { dependsOn(downloadNnue) }
-}
+// Stockfish NNUE networks are no longer bundled: the app downloads them on first launch (engine/EngineNets.kt).
 
 dependencies {
     // Chess rules, move generation, FEN/PGN/SAN — alluhemanth/chess-core-kmp

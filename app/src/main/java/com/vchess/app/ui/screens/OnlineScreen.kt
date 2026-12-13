@@ -62,11 +62,13 @@ import com.vchess.app.ui.components.GlowButton
 import com.vchess.app.ui.theme.VColors
 
 @Composable
-fun OnlineScreen(onBack: () -> Unit, onGameStart: () -> Unit) {
+fun OnlineScreen(onBack: () -> Unit, onGameStart: () -> Unit, onWatch: () -> Unit = {}) {
     val settings by Prefs.settings.collectAsState()
     val status by OnlineSession.status.collectAsState()
     val code by OnlineSession.roomCode.collectAsState()
     val lobby by OnlineSession.lobby.collectAsState()
+    val live by OnlineSession.live.collectAsState()
+    val searching by OnlineSession.quickSearching.collectAsState()
     var name by remember { mutableStateOf(settings.playerName) }
     var tc by remember { mutableStateOf(TimeControl(300, 3)) }
     var color by remember { mutableStateOf("random") }
@@ -98,6 +100,10 @@ fun OnlineScreen(onBack: () -> Unit, onGameStart: () -> Unit) {
                 Text("⚠  $it", color = VColors.Ember, modifier = Modifier.padding(14.dp))
             }
         }
+        if (searching) {
+            SearchingCard(tc) { OnlineSession.leave() }
+            return@ScreenScaffold
+        }
         if (status == OnlineStatus.WAITING_FOR_OPPONENT && code != null) {
             WaitingCard(code!!, public, tc, onCopy = { val c = code!!; clipScope.launch { clipboard.setClipEntry(androidx.compose.ui.platform.ClipEntry(android.content.ClipData.newPlainText("V-Chess room code", c))) } }, onShare = {
                 val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
@@ -119,6 +125,19 @@ fun OnlineScreen(onBack: () -> Unit, onGameStart: () -> Unit) {
         SectionTitle("Your name")
         OutlinedTextField(name, { name = it.take(20) }, Modifier.fillMaxWidth(), singleLine = true)
 
+        SectionTitle("Quick pair")
+        GlassCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text("Get matched with anyone looking for a game with the same time control.", color = VColors.TextDim, fontSize = 13.sp)
+                Spacer(Modifier.height(10.dp))
+                TimeControlPicker(tc, { tc = it }, allowUnlimited = false)
+                Spacer(Modifier.height(12.dp))
+                GlowButton("⚡ Find an opponent", Modifier.fillMaxWidth(), brush = VColors.tealBrush) {
+                    error = null; saveName(); OnlineSession.quickPair(tc)
+                }
+            }
+        }
+
         SectionTitle("Join a room")
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(joinCode, { joinCode = it.uppercase().filter { c -> c.isLetterOrDigit() }.take(6) }, Modifier.weight(1f),
@@ -137,10 +156,26 @@ fun OnlineScreen(onBack: () -> Unit, onGameStart: () -> Unit) {
                     Box(Modifier.size(10.dp).clip(RoundedCornerShape(5.dp)).background(VColors.Good))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(room.host, color = VColors.Text, fontWeight = FontWeight.Bold)
+                        Text(room.host + if (room.quick) "  ⚡" else "", color = VColors.Text, fontWeight = FontWeight.Bold)
                         Text("${room.tc.format.title} ${room.tc.label} • host plays ${room.hostColor}", color = VColors.TextDim, fontSize = 12.sp)
                     }
                     Text(room.code, color = VColors.Gold, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        SectionTitle("Watch live games (${live.size})")
+        if (live.isEmpty()) Text("No public games in progress right now.", color = VColors.TextDim, fontSize = 13.sp)
+        live.forEach { g ->
+            GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), onClick = { error = null; OnlineSession.watch(g); onWatch() }) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("👁", fontSize = 18.sp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("${g.white} vs ${g.black}", color = VColors.Text, fontWeight = FontWeight.Bold)
+                        Text("${g.tc.format.title} ${g.tc.label}", color = VColors.TextDim, fontSize = 12.sp)
+                    }
+                    Text("Watch", color = VColors.Teal, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -169,6 +204,29 @@ fun OnlineScreen(onBack: () -> Unit, onGameStart: () -> Unit) {
         Text("Multiplayer uses a public MQTT relay (configurable in Settings). Moves are relayed in real time; no account needed.",
             color = VColors.TextDim, fontSize = 11.sp)
         BottomSpacer()
+    }
+}
+
+@Composable
+private fun SearchingCard(tc: TimeControl, onCancel: () -> Unit) {
+    val t = rememberInfiniteTransition(label = "search")
+    val r by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "r")
+    GlassCard(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.size(150.dp)) {
+                    for (k in 0..2) {
+                        val p = (r + k / 3f) % 1f
+                        drawCircle(VColors.Gold.copy(alpha = (1 - p) * 0.8f), radius = size.minDimension / 2 * p, style = Stroke(4f))
+                    }
+                }
+                com.vchess.app.ui.components.PieceIcon("bN", 54.dp)
+            }
+            Text("Looking for an opponent…", style = MaterialTheme.typography.titleMedium, color = VColors.Text)
+            Text("${tc.format.title} ${tc.label} · Quick pair", color = VColors.TextDim, fontSize = 12.sp)
+            Spacer(Modifier.height(14.dp))
+            GlowButton("Cancel", brush = VColors.emberBrush, textColor = Color.White, onClick = onCancel)
+        }
     }
 }
 

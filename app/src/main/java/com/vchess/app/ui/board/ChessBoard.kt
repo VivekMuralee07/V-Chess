@@ -1,5 +1,19 @@
 package com.vchess.app.ui.board
 
+import io.github.alluhemanth.chess.core.piece.PieceType
+
+import androidx.compose.runtime.DisposableEffect
+
+import androidx.compose.ui.semantics.Role
+
+import androidx.compose.ui.semantics.onClick
+
+import androidx.compose.ui.semantics.role
+
+import androidx.compose.ui.semantics.contentDescription
+
+import androidx.compose.ui.semantics.clearAndSetSemantics
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -380,8 +394,53 @@ private fun BoardSurface(
         }
 
         burst?.let { b -> key(b.key) { Burst(topLeft(b.square) + Offset(sq / 2, sq / 2), sq, b.colors) } }
+
+        // Screen readers: one focusable node per square ("e4, white knight, legal move") that taps the square.
+        if (rememberScreenReaderOn()) {
+            val density = LocalDensity.current
+            val sqDp = with(density) { sq.toDp() }
+            for (i in 0 until 64) {
+                val tl = topLeft(i)
+                val desc = squareDescription(i, pieces[i], i == selected, i in legalTargets, lastMove, i == checkSquare)
+                Box(Modifier.offset(with(density) { tl.x.toDp() }, with(density) { tl.y.toDp() }).size(sqDp)
+                    .clearAndSetSemantics {
+                        contentDescription = desc
+                        if (interactive) { role = Role.Button; onClick(label = "Select") { tap(i); true } }
+                    })
+            }
+        }
     }
 }
+
+private val pieceNames = mapOf(PieceType.KING to "king", PieceType.QUEEN to "queen", PieceType.ROOK to "rook",
+    PieceType.BISHOP to "bishop", PieceType.KNIGHT to "knight", PieceType.PAWN to "pawn")
+
+/** Spoken description of a square for TalkBack. */
+internal fun squareDescription(i: Int, p: Piece?, selected: Boolean, legal: Boolean, lastMove: Pair<Int, Int>?, check: Boolean): String = buildString {
+    append(('a' + i % 8)); append(i / 8 + 1); append(", ")
+    append(p?.let { (if (it.color == PieceColor.WHITE) "white " else "black ") + pieceNames[it.pieceType] } ?: "empty")
+    if (selected) append(", selected")
+    if (legal) append(if (p != null) ", can capture" else ", legal move")
+    if (check) append(", in check")
+    if (lastMove != null && (i == lastMove.first || i == lastMove.second)) append(", last move")
+}
+
+/** True while TalkBack (or another touch-exploration service) is on; updates live. */
+@Composable
+private fun rememberScreenReaderOn(): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val am = remember { context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager }
+    var on by remember { mutableStateOf(am?.isTouchExplorationEnabled == true || BoardA11y.forceOn) }
+    DisposableEffect(am) {
+        val l = android.view.accessibility.AccessibilityManager.TouchExplorationStateChangeListener { on = it || BoardA11y.forceOn }
+        am?.addTouchExplorationStateChangeListener(l)
+        onDispose { am?.removeTouchExplorationStateChangeListener(l) }
+    }
+    return on
+}
+
+/** Test hook: render the screen-reader overlay without TalkBack. */
+object BoardA11y { @Volatile var forceOn = false }
 
 private fun DrawScope.drawCoords(sq: Float, flipped: Boolean, theme: BoardTheme, tm: androidx.compose.ui.text.TextMeasurer) {
     val style = TextStyle(fontSize = (sq / 4.4f / density / fontScale).sp, fontWeight = FontWeight.ExtraBold)

@@ -15,12 +15,25 @@ data class RoomInfo(
     val tc: TimeControl,
     val hostColor: String, // "white" | "black" | "random"
     val updatedAt: Long,
+    /** Created by Quick pair: auto-matched with others searching for the same time control. */
+    val quick: Boolean = false,
+)
+
+/** A public game in progress that can be watched (retained message on vchess/v1/live/<code>). */
+@Serializable
+data class LiveInfo(
+    val code: String,
+    val white: String,
+    val black: String,
+    val tc: TimeControl,
+    val updatedAt: Long,
 )
 
 @Serializable
 data class RoomMsg(
     val type: String,           // join, accept, reject, move, resign, draw_offer, draw_accept, draw_decline,
-                                // chat, rematch_offer, rematch_accept, ping, leave, flag, sync_req, sync
+                                // chat, rematch_offer, rematch_accept, ping, leave, flag, sync_req, sync,
+                                // watch (a spectator asks the host for a sync addressed to it)
     val from: String,
     val name: String = "",
     val uci: String = "",
@@ -41,6 +54,8 @@ object Topics {
     private const val ROOT = "vchess/v1"
     fun lobby(code: String) = "$ROOT/lobby/$code"
     const val LOBBY_ALL = "$ROOT/lobby/+"
+    fun live(code: String) = "$ROOT/live/$code"
+    const val LIVE_ALL = "$ROOT/live/+"
     fun room(code: String) = "$ROOT/room/$code"
 }
 

@@ -27,6 +27,10 @@ data class Settings(
     val avatarColor: Int = 0,
     val premoves: Boolean = true,
     val confirmMoves: Boolean = false,
+    /** Extra text scaling on top of the system font size (1.0, 1.15, 1.3). */
+    val textScale: Float = 1f,
+    /** Bolder, higher-contrast board and pieces. */
+    val highContrast: Boolean = false,
 )
 
 data class Stats(
@@ -65,6 +69,8 @@ object Prefs {
             avatarColor = sp.getInt("avatarColor", 0),
             premoves = sp.getBoolean("premoves", true),
             confirmMoves = sp.getBoolean("confirmMoves", false),
+            textScale = sp.getFloat("textScale", 1f),
+            highContrast = sp.getBoolean("highContrast", false),
         )
         _stats.value = Stats(
             sp.getInt("played", 0), sp.getInt("wins", 0), sp.getInt("losses", 0), sp.getInt("draws", 0),
@@ -82,6 +88,7 @@ object Prefs {
             .putBoolean("showEvalBar", s.showEvalBar)
             .putString("themeMode", s.themeMode).putString("avatarEmoji", s.avatarEmoji).putInt("avatarColor", s.avatarColor)
             .putBoolean("premoves", s.premoves).putBoolean("confirmMoves", s.confirmMoves)
+            .putFloat("textScale", s.textScale).putBoolean("highContrast", s.highContrast)
             .apply()
     }
 

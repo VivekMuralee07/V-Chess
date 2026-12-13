@@ -45,7 +45,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vchess.app.chess.sqIndex
+import com.vchess.app.data.Daily
 import com.vchess.app.data.Prefs
+import com.vchess.app.puzzles.RUSH_STRIKES
+import com.vchess.app.puzzles.Rush
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.vchess.app.puzzles.PUZZLE_THEMES
 import com.vchess.app.puzzles.PuzzleRepository
 import com.vchess.app.puzzles.PuzzleState
@@ -75,15 +80,20 @@ fun PuzzleScreen(vm: PuzzleViewModel, onBack: (() -> Unit)? = null) {
                 Icon(Icons.Filled.FileOpen, "Import puzzles", tint = VColors.Text)
             }
         }) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatPill("Rating", stats.puzzleRating.toString(), VColors.Gold, Modifier.weight(1f), vm.ratingDelta)
-                StatPill("Streak", "🔥 ${stats.puzzleStreak}", VColors.Amber, Modifier.weight(1f))
-                StatPill("Solved", stats.puzzlesSolved.toString(), VColors.Teal, Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(10.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(PUZZLE_THEMES.entries.toList()) { (id, label) ->
-                    Chip(label, vm.theme == id) { vm.theme = id; vm.next() }
+            val rush = vm.rush
+            if (rush != null) {
+                RushHud(rush)
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatPill("Rating", stats.puzzleRating.toString(), VColors.Gold, Modifier.weight(1f), vm.ratingDelta)
+                    StatPill("Streak", "🔥 ${stats.puzzleStreak}", VColors.Amber, Modifier.weight(1f))
+                    StatPill("Day streak", "📅 ${Daily.currentStreak}", VColors.Teal, Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(10.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(PUZZLE_THEMES.entries.toList()) { (id, label) ->
+                        Chip(label, vm.theme == id) { vm.theme = id; vm.next() }
+                    }
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -115,17 +125,28 @@ fun PuzzleScreen(vm: PuzzleViewModel, onBack: (() -> Unit)? = null) {
             )
             Spacer(Modifier.height(12.dp))
             val done = vm.state == PuzzleState.SOLVED || vm.state == PuzzleState.FAILED_SOLVED
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!done) {
-                    GlowButton("Hint", Modifier.weight(1f), brush = VColors.neutralBrush) { vm.hint() }
-                    GlowButton("Solution", Modifier.weight(1f), brush = VColors.neutralBrush) { vm.showSolution() }
+            if (rush != null) {
+                if (rush.over) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GlowButton("Back to puzzles", Modifier.weight(1f), brush = VColors.neutralBrush) { vm.exitRush() }
+                        GlowButton("Play again", Modifier.weight(1f), brush = VColors.emberBrush, textColor = Color.White) { vm.startRush() }
+                    }
+                } else GlowButton("End rush", Modifier.fillMaxWidth(), brush = VColors.neutralBrush) { vm.endRush() }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!done) {
+                        GlowButton("Hint", Modifier.weight(1f), brush = VColors.neutralBrush) { vm.hint() }
+                        GlowButton("Solution", Modifier.weight(1f), brush = VColors.neutralBrush) { vm.showSolution() }
+                    }
+                    GlowButton(if (done) "Next Puzzle →" else "Skip", Modifier.weight(1f)) { vm.next() }
                 }
-                GlowButton(if (done) "Next Puzzle →" else "Skip", Modifier.weight(1f)) { vm.next() }
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GlowButton("Daily puzzle", Modifier.weight(1f), brush = VColors.tealBrush) { vm.loadDaily() }
-                GlowButton("New from Lichess", Modifier.weight(1f), brush = VColors.violetBrush, textColor = Color.White) { vm.loadOnline() }
+                Spacer(Modifier.height(10.dp))
+                GlowButton("⚡ Puzzle Rush · 3 min", Modifier.fillMaxWidth(), brush = VColors.emberBrush, textColor = Color.White) { vm.startRush() }
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GlowButton("Daily puzzle", Modifier.weight(1f), brush = VColors.tealBrush) { vm.loadDaily() }
+                    GlowButton("New from Lichess", Modifier.weight(1f), brush = VColors.violetBrush, textColor = Color.White) { vm.loadOnline() }
+                }
             }
             importMsg?.let { Text(it, color = VColors.Teal, modifier = Modifier.padding(top = 8.dp)) }
             vm.puzzle?.let { p ->
@@ -150,6 +171,37 @@ fun PuzzleScreen(vm: PuzzleViewModel, onBack: (() -> Unit)? = null) {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RushHud(rush: Rush) {
+    val secs = ((rush.remainingMs + 999) / 1000).toInt()
+    val low = !rush.over && secs <= 20
+    GlassCard {
+        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("⚡ Puzzle Rush", color = VColors.Text, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                Spacer(Modifier.weight(1f))
+                Text("%d:%02d".format(secs / 60, secs % 60), color = if (low) VColors.Bad else VColors.Text,
+                    fontWeight = FontWeight.Black, fontSize = 22.sp,
+                    modifier = Modifier.semantics { contentDescription = "$secs seconds left" })
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Score ${rush.score}", color = VColors.Gold, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Spacer(Modifier.width(12.dp))
+                Text((0 until RUSH_STRIKES).joinToString(" ") { if (it < RUSH_STRIKES - rush.strikes) "❤️" else "🖤" }, fontSize = 14.sp,
+                    modifier = Modifier.semantics { contentDescription = "${RUSH_STRIKES - rush.strikes} lives left" })
+                Spacer(Modifier.weight(1f))
+                Text("Best ${Daily.rushBest}", color = VColors.TextDim, fontSize = 13.sp)
+            }
+            if (rush.over) {
+                Spacer(Modifier.height(6.dp))
+                Text(if (rush.newBest) "New personal best! 🎉" else "Puzzles get harder as your score rises. Try again to beat ${Daily.rushBest}.",
+                    color = if (rush.newBest) VColors.Good else VColors.TextDim, fontSize = 13.sp)
             }
         }
     }
